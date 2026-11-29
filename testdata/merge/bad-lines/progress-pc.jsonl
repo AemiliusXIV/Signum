@@ -1,0 +1,10 @@
+{"v":1,"key":"show:sevrin|s01e03","pos":100000,"dur":3300000,"watched":false,"ts":"2026-10-04T20:00:00.000Z","device":"pc","futureField":{"x":1}}
+this is not json
+{"v":2,"key":"show:sevrin|s01e03","pos":900000,"dur":3300000,"watched":false,"ts":"2026-10-04T22:00:00.000Z","device":"pc"}
+{"v":1,"key":"show:sevrin|s01e03","pos":-5,"dur":3300000,"watched":false,"ts":"2026-10-04T22:00:00.000Z","device":"pc"}
+{"v":1,"key":"show:sevrin|s01e03","pos":900000,"dur":-1,"watched":false,"ts":"2026-10-04T22:00:00.000Z","device":"pc"}
+{"v":1,"key":"show:sevrin|s01e03","pos":900000,"dur":3300000,"ts":"2026-10-04T22:00:00.000Z","device":"pc"}
+{"v":1,"key":"show:sevrin|s01e03","pos":"900000","dur":3300000,"watched":false,"ts":"2026-10-04T22:00:00.000Z","device":"pc"}
+{"v":1,"key":"show:sevrin|s01e03","pos":900000,"dur":3300000,"watched":false,"ts":"not a date","device":"pc"}
+
+{"v":1,"key":"show:sevrin|s01e03","pos":900000,"dur":33000

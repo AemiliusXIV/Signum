@@ -1,0 +1,6 @@
+{
+  "show:sevrin|s01e01": { "pos": 3250000, "dur": 3300000, "watched": true, "device": "pc", "ts": "2026-10-01T20:00:00.000Z" },
+  "show:sevrin|s01e02": { "pos": 500000, "dur": 3300000, "watched": true, "device": "phone-a", "ts": "2026-10-04T09:00:00.000Z" },
+  "show:sevrin|s01e03": { "pos": 600000, "dur": 0, "watched": false, "device": "phone-a", "ts": "2026-10-04T08:00:00.000Z" },
+  "file:a9c25fbdf0e6fdbc": { "pos": 4000000, "dur": 8000000, "watched": false, "device": "pc", "ts": "2026-10-03T20:00:00.000Z" }
+}

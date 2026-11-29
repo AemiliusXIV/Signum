@@ -1,0 +1,66 @@
+{
+  "ids": {
+    "a": "OP4BE5N-JZXKFTJ-QWERTYU-ASDFGHJ-ZXCVBNM-POIUYTR-LKJHGFD-MNBVCXZ",
+    "b": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX",
+    "c": "PNFZACD-QE2BCDW-VAQGDNN-AAAAAAA-BBBBBBB-CCCCCCC-DDDDDDD-EEEEEEE"
+  },
+  "codes": [
+    {
+      "x": "a",
+      "y": "b",
+      "code": "515 974"
+    },
+    {
+      "x": "b",
+      "y": "a",
+      "code": "515 974"
+    },
+    {
+      "x": "a",
+      "y": "c",
+      "code": "251 713"
+    },
+    {
+      "x": "b",
+      "y": "c",
+      "code": "078 319"
+    },
+    {
+      "x": "a",
+      "y": "b",
+      "n": "0123456789abcdef",
+      "code": "695 638"
+    },
+    {
+      "x": "b",
+      "y": "a",
+      "n": "0123456789abcdef",
+      "code": "695 638"
+    },
+    {
+      "x": "a",
+      "y": "c",
+      "n": "0123456789abcdef",
+      "code": "361 536"
+    },
+    {
+      "x": "a",
+      "y": "b",
+      "n": "f00dfeedcafe1234",
+      "code": "897 894"
+    },
+    {
+      "x": "b",
+      "y": "a",
+      "n": "f00dfeedcafe1234",
+      "code": "897 894"
+    },
+    {
+      "x": "a",
+      "y": "c",
+      "n": "f00dfeedcafe1234",
+      "code": "872 916"
+    }
+  ],
+  "note": "\"n\" is the pairing session from the QR code; without it the code is the v1 one."
+}

@@ -1,0 +1,13 @@
+{
+  "generator": "s = 12345; for each byte i: s = (s * 1103515245 + 12345) mod 2^31; byte[i] = (s >> 16) & 0xFF",
+  "first8BytesHex": "dc0465aa1fad1d5a",
+  "cases": [
+    { "size": 0, "hash": "0000000000000000" },
+    { "size": 5, "hash": "0000003f54ca09bd" },
+    { "size": 8, "hash": "b43b5a3f54ca09c0" },
+    { "size": 65536, "hash": "fc878a7a0280a1c4" },
+    { "size": 100000, "hash": "f89320408c77e540" },
+    { "size": 131072, "hash": "c295a7b0e91ea5c4" },
+    { "size": 200000, "hash": "a9c25fbdf0e6fdbc" }
+  ]
+}

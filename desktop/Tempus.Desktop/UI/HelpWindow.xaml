@@ -1,0 +1,51 @@
+<Window x:Class="Tempus.Desktop.UI.HelpWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Help &amp; About · Signum" Width="620" Height="700" MinWidth="520" MinHeight="420">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="24,16,24,24">
+            <TextBlock Text="Help &amp; About" Style="{StaticResource Title}" Margin="0,0,0,12" />
+
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <TextBlock Text="Something not working?" FontWeight="SemiBold" FontSize="15" />
+                    <TextBlock Style="{StaticResource Body}" Margin="0,6,0,10" Text="Report a problem puts together a report: your settings, your paired devices, and what Signum and its sync did lately, which includes the names of videos it followed. No videos themselves. It goes on your clipboard, so you see it when you paste it into an email or a message." />
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="Report" Content="Report a problem" Style="{StaticResource Primary}" Margin="0,0,8,0" />
+                        <Button x:Name="Logs" Content="Open the log folder" />
+                    </StackPanel>
+                    <TextBlock x:Name="ReportResult" Style="{StaticResource Body}" Foreground="{DynamicResource Teal}" Margin="0,8,0,0" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <TextBlock Text="New here, or setting up again?" FontWeight="SemiBold" FontSize="15" />
+                    <TextBlock Style="{StaticResource Body}" Margin="0,6,0,10" Text="Go through the introduction again. Everything you've set up stays as it is." />
+                    <Button x:Name="Intro" Content="Run the introduction" HorizontalAlignment="Left" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <TextBlock Text="About Signum" FontWeight="SemiBold" FontSize="15" />
+                    <TextBlock x:Name="Version" FontFamily="{DynamicResource Mono}" Foreground="{DynamicResource Dim}" Margin="0,4,0,4" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                        <TextBlock x:Name="UpdateText" Style="{StaticResource Body}" VerticalAlignment="Center" />
+                        <Button x:Name="GetUpdate" Style="{StaticResource Link}" Margin="8,0,0,0" Visibility="Collapsed" />
+                    </StackPanel>
+                    <TextBlock x:Name="NoticeTitle" FontWeight="SemiBold" />
+                    <TextBlock x:Name="NoticeSubtitle" Style="{StaticResource Hint}" />
+                    <TextBlock x:Name="NoticeBody" Style="{StaticResource Body}" Margin="0,8,0,0" />
+                    <Button x:Name="ProjectLink" Style="{StaticResource Link}" Margin="0,6,0,12" />
+                    <TextBlock Style="{StaticResource Hint}" Text="Sync engine: Syncthing (Mozilla Public License 2.0). QR codes: QRCoder (MIT). Tray icon: H.NotifyIcon (MIT). Notifications: Windows Community Toolkit (MIT). Show artwork, when turned on: TVmaze (tvmaze.com, CC BY-SA), AniList (anilist.co) and Kitsu (kitsu.app). Fonts: Instrument Serif, Atkinson Hyperlegible Next, IBM Plex Mono (SIL Open Font License). Full texts below." />
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button x:Name="Licence" Content="Signum licence" Margin="0,0,8,0" />
+                        <Button x:Name="Notice" Content="Third-party notices" Margin="0,0,8,0" />
+                        <Button x:Name="Licences" Content="All licence texts" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Window>

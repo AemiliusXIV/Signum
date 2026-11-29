@@ -1,0 +1,312 @@
+<Window x:Class="Tempus.Desktop.UI.ShowsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Signum" Width="1100" Height="720" MinWidth="760" MinHeight="480">
+    <Window.Resources>
+        <!-- A small rounded toggle, like the phone's filter chips. Radio buttons are toggle buttons too. -->
+        <Style x:Key="FilterChip" TargetType="ToggleButton">
+            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="b" Background="{DynamicResource Card}" BorderBrush="{DynamicResource Hairline}" BorderThickness="1" CornerRadius="13" Padding="10,4">
+                            <ContentPresenter TextElement.FontSize="12" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource CardHover}" /></Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{DynamicResource GoldSoft}" />
+                                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource GoldFill}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="48" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <!-- The list grows with the window; the divider beside it makes it wider or narrower. -->
+            <ColumnDefinition x:Name="ListColumn" Width="3*" MinWidth="260" MaxWidth="720" />
+            <ColumnDefinition Width="7*" MinWidth="420" />
+        </Grid.ColumnDefinitions>
+
+        <GridSplitter x:Name="Divider" Grid.Column="0" Width="6" HorizontalAlignment="Right" VerticalAlignment="Stretch"
+                      Background="Transparent" Cursor="SizeWE" ResizeBehavior="CurrentAndNext" ResizeDirection="Columns" Panel.ZIndex="1" />
+
+        <!-- Shows -->
+        <DockPanel Grid.Column="0" Margin="16,12,8,0">
+            <TextBlock DockPanel.Dock="Top" Text="Shows" Style="{StaticResource Subtitle}" />
+            <Grid DockPanel.Dock="Top" Margin="0,10,0,10">
+                <TextBox x:Name="Search" ToolTip="Search your shows" />
+                <TextBlock x:Name="SearchHint" Text="Search your shows" IsHitTestVisible="False" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Dim}" />
+            </Grid>
+            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                <ToggleButton x:Name="SortRecent" Content="Recently watched" Style="{StaticResource FilterChip}" IsChecked="True" />
+                <RadioButton x:Name="FilterAll" GroupName="filter" Content="All" Style="{StaticResource FilterChip}" IsChecked="True" />
+                <RadioButton x:Name="FilterProgress" GroupName="filter" Content="In progress" Style="{StaticResource FilterChip}" />
+                <RadioButton x:Name="FilterNew" GroupName="filter" Content="Not started" Style="{StaticResource FilterChip}" />
+                <RadioButton x:Name="FilterDone" GroupName="filter" Content="Finished" Style="{StaticResource FilterChip}" />
+                <RadioButton x:Name="FilterFav" GroupName="filter" Content="♥ Favourites" Style="{StaticResource FilterChip}" />
+            </WrapPanel>
+            <TextBlock DockPanel.Dock="Top" x:Name="Summary" Style="{StaticResource Hint}" Margin="0,0,0,8" />
+            <ListBox x:Name="ShowList" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem x:Name="ShowFavourite" Header="Add to favourites" />
+                        <Separator />
+                        <MenuItem x:Name="ShowMarkWatched" Header="Mark all as watched" />
+                        <MenuItem x:Name="ShowMarkUnwatched" Header="Mark all as not watched" />
+                        <Separator />
+                        <MenuItem x:Name="ShowJoin" Header="Same show as" />
+                        <MenuItem x:Name="ShowSeparate" Header="Separate again" />
+                        <Separator />
+                        <MenuItem x:Name="ShowForget" Header="Forget watch history…" />
+                    </ContextMenu>
+                </ListBox.ContextMenu>
+                <!-- A quiet gold-brown selection; Fluent's full accent fill made the text on it unreadable. -->
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Padding" Value="10,4" />
+                        <Setter Property="Margin" Value="0,0,0,2" />
+                        <Setter Property="Cursor" Value="Hand" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="b" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource CardHover}" /></Trigger>
+                                        <Trigger Property="IsSelected" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource GoldSoft}" /></Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="72" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="72" Height="40" CornerRadius="2" Background="{Binding Tile}" VerticalAlignment="Top" />
+                            <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="♥" Margin="6,0,0,0" FontSize="12" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource GoldFill}" Visibility="{Binding FavVisible}" />
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Ink}" />
+                                </DockPanel>
+                                <!-- Left-aligned grid: the name column shrinks with "…" only when it must, and the numbers follow it. -->
+                                <Grid HorizontalAlignment="Left" Margin="0,2,0,4" ToolTip="{Binding Counts}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding SeriesName}" FontSize="12" Foreground="{DynamicResource Dim}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Numbers}" Margin="{Binding NumbersGap}" FontSize="12" Foreground="{DynamicResource Dim}" />
+                                </Grid>
+                                <Grid Height="2" Background="{DynamicResource Track}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="{Binding DoneWidth}" />
+                                        <ColumnDefinition Width="{Binding LeftWidth}" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Background="{DynamicResource GoldFill}" />
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+
+        <!-- Nothing to list yet: say why and what to do, where the show would be. -->
+        <StackPanel x:Name="EmptyPanel" Grid.Column="1" Margin="40,0,40,0" MaxWidth="520" VerticalAlignment="Center" Visibility="Collapsed">
+            <TextBlock x:Name="EmptyTitle" Text="It's quiet here" Style="{StaticResource Title}" Margin="0,0,0,12" />
+            <TextBlock x:Name="EmptyBody" Style="{StaticResource Body}" />
+            <Button x:Name="EmptyAction" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0,18,0,0" />
+        </StackPanel>
+
+        <!-- The open show -->
+        <DockPanel x:Name="ShowPanel" Grid.Column="1" Margin="8,12,16,0">
+            <!-- Title-card band: dark in both modes, name bottom-left, edge-code ticks. -->
+            <Border DockPanel.Dock="Top" x:Name="Band" Height="160" CornerRadius="2" Margin="0,0,0,12">
+                <Grid>
+                <!-- Over artwork: darker towards the bottom, so the name stays readable. -->
+                <Border x:Name="BandShade" CornerRadius="2" Visibility="Collapsed">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#1A000000" Offset="0" />
+                            <GradientStop Color="#D9000000" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+                <!-- Name and counts on the left, Play on the right; separate columns so long names wrap instead of running under the button. -->
+                <Grid Margin="20,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Bottom" Margin="0,0,16,0">
+                        <TextBlock x:Name="BandName" FontFamily="{DynamicResource Serif}" FontSize="32" Foreground="{DynamicResource BandInk}" TextTrimming="CharacterEllipsis" />
+                        <DockPanel Margin="0,8,0,0">
+                            <ItemsControl x:Name="Ticks" DockPanel.Dock="Left" VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Width="3" Height="{Binding Height}" Margin="0,0,3,0" VerticalAlignment="Bottom"
+                                                Background="{Binding Fill}" BorderBrush="#99EEE7DA" BorderThickness="{Binding Outline}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Grid x:Name="BandCountsRow" HorizontalAlignment="Left" Margin="12,0,0,0" VerticalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="BandSeries" FontSize="12" Foreground="#CCEEE7DA" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="BandNumbers" Grid.Column="1" FontSize="12" Foreground="#CCEEE7DA" />
+                            </Grid>
+                        </DockPanel>
+                    </StackPanel>
+                    <Button x:Name="FavButton" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top" Padding="8,2" FontSize="16"
+                            Background="#66000000" Foreground="#EEE7DA" BorderThickness="0" Cursor="Hand" />
+                    <StackPanel x:Name="PlayNextPanel" Grid.Column="1" MaxWidth="340" HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="Collapsed">
+                        <Button x:Name="PlayNextButton" Style="{StaticResource Primary}" HorizontalAlignment="Right" />
+                        <TextBlock x:Name="NextFile" Margin="0,6,0,0" FontSize="11" Foreground="#99EEE7DA" HorizontalAlignment="Right"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="320" />
+                    </StackPanel>
+                </Grid>
+                </Grid>
+            </Border>
+            <!-- A grouped show's seasons and series, then its specials and extras. -->
+            <ListBox DockPanel.Dock="Top" x:Name="SectionBar" BorderThickness="0" Background="Transparent" Margin="0,0,0,8"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Margin" Value="0,0,6,6" />
+                        <Setter Property="Cursor" Value="Hand" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="b" Background="{DynamicResource Card}" BorderBrush="{DynamicResource Hairline}" BorderThickness="1" CornerRadius="14" Padding="12,5">
+                                        <ContentPresenter />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource CardHover}" /></Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="b" Property="Background" Value="{DynamicResource GoldSoft}" />
+                                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource GoldFill}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <!-- The same actions as a show's menu, for one season, series, specials or extras. -->
+                <ListBox.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem x:Name="SectionMarkWatched" Header="Mark all as watched" />
+                        <MenuItem x:Name="SectionMarkUnwatched" Header="Mark all as not watched" />
+                        <Separator />
+                        <MenuItem x:Name="SectionForget" Header="Forget watch history…" />
+                    </ContextMenu>
+                </ListBox.ContextMenu>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Ink}" />
+                            <TextBlock Text="{Binding Counts}" Margin="8,0,0,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <ListView x:Name="Episodes" BorderThickness="0" Background="Transparent" SelectionMode="Extended">
+                <ListView.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem x:Name="PlayEpisode" Header="Play" FontWeight="SemiBold" />
+                        <Separator />
+                        <MenuItem x:Name="MarkWatched" Header="Mark as watched" />
+                        <MenuItem x:Name="MarkUpTo" Header="Mark watched up to here" />
+                        <MenuItem x:Name="MarkUnwatched" Header="Mark as not watched" />
+                        <Separator />
+                        <MenuItem x:Name="ForgetEpisodes" Header="Forget…" />
+                    </ContextMenu>
+                </ListView.ContextMenu>
+                <ListView.View>
+                    <GridView x:Name="EpisodeColumns">
+                        <GridViewColumn x:Name="EpisodeColumn" Header="Episode" Width="190">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Label}" Foreground="{Binding Ink}" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn x:Name="StatusColumn" Header="Status" Width="150">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Grid Width="60" Height="4" Background="{DynamicResource Track}" VerticalAlignment="Center" Visibility="{Binding BarVisible}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="{Binding DoneWidth}" />
+                                                <ColumnDefinition Width="{Binding LeftWidth}" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Background="{DynamicResource GoldFill}" />
+                                        </Grid>
+                                        <TextBlock Text="{Binding Status}" Margin="8,0,0,0" Foreground="{Binding StatusInk}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn x:Name="PositionColumn" Header="Position" Width="130">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Position}" FontFamily="{DynamicResource Mono}" Foreground="{Binding Ink}" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn x:Name="DeviceColumn" Header="Last device" Width="160">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate><TextBlock Text="{Binding Device}" Foreground="{Binding Ink}" /></DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn x:Name="WhenColumn" Header="Updated" Width="150">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate><TextBlock Text="{Binding When}" Foreground="{Binding Ink}" /></DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                    </GridView>
+                </ListView.View>
+            </ListView>
+        </DockPanel>
+
+        <!-- Status bar -->
+        <Border Grid.Row="1" Grid.ColumnSpan="2" BorderBrush="{DynamicResource Hairline}" BorderThickness="0,1,0,0">
+            <DockPanel Margin="16,0" LastChildFill="False">
+                <Border DockPanel.Dock="Left" x:Name="TestCopyBadge" Visibility="Collapsed" Background="{DynamicResource Problem}" CornerRadius="3" Padding="6,1" Margin="0,0,12,0" VerticalAlignment="Center">
+                    <TextBlock Text="TEST COPY" Foreground="White" FontSize="11" FontWeight="SemiBold" />
+                </Border>
+                <Ellipse DockPanel.Dock="Left" x:Name="StatusDot" Width="8" Height="8" VerticalAlignment="Center" />
+                <TextBlock DockPanel.Dock="Left" x:Name="StatusText" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Dim}" />
+                <!-- The rest of the tray menu lives in Settings, so nobody has to find the tray icon. -->
+                <Button DockPanel.Dock="Right" x:Name="HelpButton" Content="Help &amp; About" Margin="8,0,0,0" VerticalAlignment="Center" />
+                <Button DockPanel.Dock="Right" x:Name="SettingsButton" Content="Settings" Margin="8,0,0,0" VerticalAlignment="Center" />
+                <Button DockPanel.Dock="Right" x:Name="PairButton" Content="Pair a device" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

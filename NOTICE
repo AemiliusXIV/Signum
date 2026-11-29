@@ -1,0 +1,62 @@
+Signum
+Copyright (c) 2026 AemiliusXIV
+
+Keeps your VLC watch progress in step across your own PC, phones and
+tablets, directly between your devices.
+
+Signum itself is under the license in LICENSE. It includes the parts below,
+made by others, which keep their own licenses. The full texts are in the
+licenses folder and in the apps (Windows: Help & About > All licence texts;
+Android: Help & About > Licences).
+
+Syncthing (the sync engine, both apps)
+  Mozilla Public License 2.0 - licenses/Syncthing-MPL-2.0.txt
+  Copyright The Syncthing Authors. https://syncthing.net
+  Signum builds Syncthing from its signed official source with engine/build.py
+  in this repository; the code is unchanged. On Windows the program's file labels
+  and icon say "Signum sync" (shown as signum-sync.exe, publisher AemiliusXIV), so
+  Windows names Signum when it asks about network access; its copyright line
+  credits The Syncthing Authors. That change is in engine/build.py.
+  Syncthing's source code: https://github.com/syncthing/syncthing
+  Like every Syncthing build, the engine also contains Go and the Go modules
+  and web page libraries Syncthing is built with, each under its own license
+  (BSD, MIT, Apache 2.0, ISC and others), all reproduced in
+  licenses/Syncthing-components.txt (written by engine/licences.py). The
+  Android engine also includes SQLite, which is in the public domain.
+
+ZXing and ZXing Android Embedded (QR codes, Android)
+  Apache License 2.0 - licenses/Apache-2.0.txt
+  https://github.com/zxing/zxing and
+  https://github.com/journeyapps/zxing-android-embedded
+
+Android Jetpack, Jetpack Compose and Kotlin libraries (Android)
+  Apache License 2.0 - licenses/Apache-2.0.txt
+  Copyright The Android Open Source Project and JetBrains s.r.o.
+
+QRCoder (QR codes, Windows)
+  MIT License - licenses/QRCoder-MIT.txt
+
+H.NotifyIcon (the tray icon, Windows)
+  MIT License - licenses/H.NotifyIcon-MIT.txt
+  https://github.com/HavenDV/H.NotifyIcon
+
+Microsoft.Toolkit.Uwp.Notifications, from the Windows Community Toolkit
+(notifications, Windows)
+  MIT License - licenses/WindowsCommunityToolkit-MIT.txt
+  https://github.com/CommunityToolkit/WindowsCommunityToolkit
+
+.NET runtime and WPF (Windows; bundled with the app)
+  MIT License, Copyright (c) .NET Foundation and Contributors - licenses/dotNET-MIT.txt
+  The runtime's own third-party notices: licenses/dotNET-THIRD-PARTY-NOTICES.txt
+
+Instrument Serif, Atkinson Hyperlegible Next, IBM Plex Mono (fonts, both apps)
+  SIL Open Font License 1.1 - licenses/*-OFL.txt
+  "Plex" is a Reserved Font Name; the fonts are included unmodified.
+
+Show artwork (only when the user turns it on)
+  Looked up on TVmaze (https://www.tvmaze.com, data under CC BY-SA 4.0),
+  AniList (https://anilist.co) and Kitsu (https://kitsu.app). The images
+  belong to their owners and are only stored on the user's own device.
+
+VLC media player is a trademark of VideoLAN. Signum works with VLC but isn't
+made by, affiliated with or endorsed by VideoLAN.

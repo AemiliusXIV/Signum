@@ -1,0 +1,36 @@
+# .NET build output
+bin/
+obj/
+*.user
+TestResults/
+
+# Android / Gradle
+.gradle/
+.kotlin/
+build/
+local.properties
+*.iml
+.idea/
+captures/
+*.apk
+*.aab
+
+# Built APKs and hand-made test files
+dist/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Local AI-assistant artifacts - not for public repo
+CLAUDE.md
+.claude/
+.claudeignore
+*.local.md
+
+# Engine pipeline downloads and build output
+engine/cache/
+engine/out/
+
+# Local test harnesses (machine paths, not for the public repo)
+dev-tools/

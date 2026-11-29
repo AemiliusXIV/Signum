@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows app and shared rules
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      # Syncthing built from its signed source (Go is fetched and checked by the script).
+      - name: Build the sync engine
+        shell: bash # Git for Windows' bash has gpg, which the signature check uses
+        run: python engine/build.py windows
+      # A test run only builds the test project and what it uses, so the app itself is built first.
+      - name: Build
+        run: dotnet build desktop/Tempus.slnx -c Release
+      - name: Test
+        run: dotnet test desktop/Tempus.slnx -c Release --no-build
+
+  android-core:
+    name: Android shared rules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      # The app itself needs the engine built from source (Go + NDK, engine/build.py android);
+      # the rules both apps share run here on the JVM.
+      - name: Test
+        working-directory: android
+        run: ./gradlew :core:test

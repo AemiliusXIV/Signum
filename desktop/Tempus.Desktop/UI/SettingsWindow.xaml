@@ -1,0 +1,249 @@
+<Window x:Class="Tempus.Desktop.UI.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Settings · Signum" Width="880" Height="640" MinWidth="720" MinHeight="460">
+    <DockPanel>
+        <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Hairline}" BorderThickness="0,1,0,0" Padding="24,12">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="CancelButton" Content="Cancel" IsCancel="True" Margin="0,0,8,0" MinWidth="90" />
+                <Button x:Name="SaveButton" Content="Save" Style="{StaticResource Primary}" MinWidth="90" IsDefault="True" />
+            </StackPanel>
+        </Border>
+        <!-- Groups on the left; one group at a time on the right. -->
+        <Border DockPanel.Dock="Left" Width="200" BorderBrush="{DynamicResource Hairline}" BorderThickness="0,0,1,0">
+            <DockPanel Margin="12,16,12,12">
+                <TextBlock DockPanel.Dock="Top" Text="Settings" Style="{StaticResource Title}" Margin="10,0,0,14" />
+                <ListBox x:Name="Nav" BorderThickness="0" Background="Transparent">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Margin" Value="0,0,0,2" />
+                            <Setter Property="Cursor" Value="Hand" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="b" Background="Transparent" CornerRadius="4" Padding="10,8">
+                                            <ContentPresenter />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource CardHover}" /></Trigger>
+                                            <Trigger Property="IsSelected" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource GoldSoft}" /></Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBoxItem Content="Playback" Tag="PagePlayback" />
+                    <ListBoxItem Content="VLC" Tag="PageVlc" />
+                    <ListBoxItem Content="Library" Tag="PageLibrary" />
+                    <ListBoxItem Content="Devices &amp; sync" Tag="PageDevices" />
+                    <ListBoxItem Content="Look" Tag="PageLook" />
+                    <ListBoxItem Content="Signum on this PC" Tag="PageSignum" />
+                </ListBox>
+            </DockPanel>
+        </Border>
+
+        <ScrollViewer x:Name="Pages" VerticalScrollBarVisibility="Auto">
+            <Grid Margin="24,16,24,24">
+                <!-- Playback -->
+                <StackPanel x:Name="PagePlayback">
+                    <TextBlock Text="Playback" Style="{StaticResource Subtitle}" Margin="0,0,0,12" />
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="When an episode opens" FontWeight="SemiBold" />
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                <RadioButton x:Name="ModeJump" GroupName="mode" Content="Jump to where I stopped" Margin="0,0,16,0" />
+                                <RadioButton x:Name="ModeAsk" GroupName="mode" Content="Ask first" Margin="0,0,16,0" />
+                                <RadioButton x:Name="ModeOff" GroupName="mode" Content="Leave it" />
+                            </StackPanel>
+                            <TextBlock x:Name="ModeHint" Style="{StaticResource Hint}" />
+                            <Grid Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Step back a little when resuming" VerticalAlignment="Center" />
+                                <ComboBox x:Name="Rewind" Grid.Column="1" Width="120" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Count an episode as watched at" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <ComboBox x:Name="WatchedAt" Grid.Column="1" Width="120" />
+                            </Grid>
+                            <TextBlock Style="{StaticResource Hint}" Text="Lower it for shows with long end credits. Only for what you watch on this PC." />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="Episodes you've finished" FontWeight="SemiBold" />
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                <RadioButton x:Name="RestartOn" GroupName="restart" Content="Start from the beginning" Margin="0,0,16,0" />
+                                <RadioButton x:Name="RestartOff" GroupName="restart" Content="Leave them as VLC has them" />
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Hint}" Text="For episodes you've finished on any device. Without this, VLC may reopen them at an old position." />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <CheckBox x:Name="Notify" Content="Show a notification when Signum moves VLC (with Start over and Undo)" />
+                            <CheckBox x:Name="OnlyOthers" Content="Only when the position came from another device" Margin="24,6,0,0" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- VLC -->
+                <StackPanel x:Name="PageVlc" Visibility="Collapsed">
+                    <TextBlock Text="VLC" Style="{StaticResource Subtitle}" Margin="0,0,0,12" />
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Body}" Text="Signum follows VLC through VLC's own web interface. It stays on this PC, so nothing is opened to your network. Close VLC, then use Set it up for me." />
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button x:Name="SetUpVlc" Content="Set it up for me" Margin="0,0,8,0" />
+                                <Button x:Name="TestVlc" Content="Test connection" Margin="0,0,8,0" />
+                                <Button x:Name="UndoVlc" Content="Undo the VLC change" />
+                            </StackPanel>
+                            <TextBlock x:Name="VlcResult" Style="{StaticResource Hint}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardBorder}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="100" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Port" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBox x:Name="Port" Grid.Column="1" />
+                            <TextBlock Grid.Column="2" Text="Password" VerticalAlignment="Center" Margin="16,0,8,0" />
+                            <PasswordBox x:Name="Password" Grid.Column="3" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <!-- Library -->
+                <StackPanel x:Name="PageLibrary" Visibility="Collapsed">
+                    <TextBlock Text="Library" Style="{StaticResource Subtitle}" Margin="0,0,0,12" />
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="Your video folders" FontWeight="SemiBold" />
+                            <TextBlock Style="{StaticResource Hint}" Text="Signum reads the names of the videos in these folders and the folders inside them, so Shows lists every episode and can play the next one. Games and other programs are skipped. Nothing is uploaded." />
+                            <ListBox x:Name="FolderList" Margin="0,8,0,0" MinHeight="60" MaxHeight="160" />
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button x:Name="AddFolder" Content="Add a folder" Margin="0,0,8,0" />
+                                <Button x:Name="RemoveFolder" Content="Remove" Margin="0,0,8,0" />
+                                <Button x:Name="ScanNow" Content="Look again" />
+                            </StackPanel>
+                            <TextBlock x:Name="LibraryText" Style="{StaticResource Hint}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <CheckBox x:Name="GroupShowsBox" Content="Keep each show together" />
+                            <TextBlock Style="{StaticResource Hint}" Text="Everything inside a show's folder becomes one show: its seasons and series to pick from, then its specials and extras. Turn it off to list each season and series separately." />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <CheckBox x:Name="ArtBox" Content="Show artwork for my shows" />
+                            <TextBlock Style="{StaticResource Hint}" Text="Signum looks your shows up on TVmaze, AniList and Kitsu and keeps the pictures on this PC. Only the shows' names are sent." />
+                            <CheckBox x:Name="ArtAllBox" Margin="0,10,0,0" Content="Use the same setting on my other devices" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <CheckBox x:Name="FolderMenuBox" Content="&quot;Play next episode with Signum&quot; for a folder" />
+                            <TextBlock Style="{StaticResource Hint}" Text="Right-click a folder and choose Send to, or hold Shift while you right-click. It works on any folder with episodes, listed here or not." />
+                            <TextBlock x:Name="FolderMenuWarning" Style="{StaticResource Hint}" Foreground="{DynamicResource Problem}" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed" />
+                            <CheckBox x:Name="ExplorerCardBox" Content="Show a notification when I open a show's folder in Explorer" Margin="0,12,0,0" />
+                            <TextBlock Style="{StaticResource Hint}" Text="It shows how far you are and what's next, with a Play button. Signum only checks which folders Explorer has open." />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Devices & sync -->
+                <StackPanel x:Name="PageDevices" Visibility="Collapsed">
+                    <TextBlock Text="Devices &amp; sync" Style="{StaticResource Subtitle}" Margin="0,0,0,12" />
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="This PC's name" FontWeight="SemiBold" />
+                            <TextBox x:Name="DeviceName" Margin="0,6,0,0" MaxWidth="260" HorizontalAlignment="Left" Width="260" />
+                            <TextBlock x:Name="NameError" Style="{StaticResource Hint}" Foreground="{DynamicResource Problem}" />
+                            <TextBlock Style="{StaticResource Hint}" Text="Your other devices show it, as in &quot;last watched on pc&quot;. Lowercase letters, numbers and dashes." />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock x:Name="SyncText" Style="{StaticResource Body}" />
+                            <StackPanel x:Name="FolderRow" Orientation="Horizontal" Margin="0,8,0,0">
+                                <TextBox x:Name="Folder" Width="300" />
+                                <Button x:Name="BrowseFolder" Content="Browse…" Margin="8,0,0,0" />
+                            </StackPanel>
+                            <WrapPanel Margin="0,8,0,0">
+                                <Button x:Name="PairButton" Content="Pair a device" Margin="0,0,8,8" />
+                                <Button x:Name="SwitchButton" Content="Switch to built-in sync" Margin="0,0,8,8" />
+                                <Button x:Name="OpenFolderButton" Content="Open progress folder" Margin="0,0,0,8" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Look -->
+                <StackPanel x:Name="PageLook" Visibility="Collapsed">
+                    <TextBlock Text="Look" Style="{StaticResource Subtitle}" Margin="0,0,0,12" />
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="Light or dark" FontWeight="SemiBold" />
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                <RadioButton x:Name="ThemeSystem" GroupName="theme" Content="Like Windows" Margin="0,0,16,0" />
+                                <RadioButton x:Name="ThemeLight" GroupName="theme" Content="Light" Margin="0,0,16,0" />
+                                <RadioButton x:Name="ThemeDark" GroupName="theme" Content="Dark" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="Episode list" FontWeight="SemiBold" />
+                            <WrapPanel Margin="0,6,0,0">
+                                <RadioButton x:Name="ListComfortable" GroupName="list" Content="Comfortable" Margin="0,0,16,4" />
+                                <RadioButton x:Name="ListCompact" GroupName="list" Content="Compact" Margin="0,0,16,4" />
+                                <RadioButton x:Name="ListLined" GroupName="list" Content="With lines between rows" Margin="0,0,0,4" />
+                            </WrapPanel>
+                            <TextBlock Style="{StaticResource Hint}" Text="Compact fits more on screen; lines make long lists easier to follow." />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Signum on this PC -->
+                <StackPanel x:Name="PageSignum" Visibility="Collapsed">
+                    <TextBlock Text="Signum on this PC" Style="{StaticResource Subtitle}" Margin="0,0,0,12" />
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <CheckBox x:Name="StartWithWindows" Content="Start Signum with Windows" />
+                            <TextBlock Style="{StaticResource Hint}" Text="Recommended, so Signum is ready in the tray whenever you open VLC." />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <CheckBox x:Name="CheckUpdates" Content="Check for new versions" />
+                            <TextBlock Style="{StaticResource Hint}" Text="Once a day, Signum checks GitHub for a newer version. Nothing about you or your videos is sent." />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <Button x:Name="QuitButton" Content="Quit Signum" HorizontalAlignment="Left" />
+                            <TextBlock Style="{StaticResource Hint}" Text="Closing Signum's windows keeps it running in the tray. Quit stops it following VLC until you start it again." />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

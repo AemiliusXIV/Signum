@@ -1,0 +1,20 @@
+{
+  "syncthing": "v2.1.6",
+  "go": "1.27.1",
+  "go_sha256": {
+    "go1.27.1.windows-amd64.zip": "a3911b5e0e1b1053f25ed0675f4c1c6aad1e2bfcf253df2b9be4caabd2edd95d"
+  },
+  "windows_archs": [
+    "amd64"
+  ],
+  "android_abis": [
+    "arm64-v8a",
+    "x86_64"
+  ],
+  "android_min_sdk": 26,
+  "release_key_fingerprints": [
+    "FBA2E162F2F44657B38F0309E5665F9BD5970C47",
+    "37C84554E7E0A261E4F76E1ED26E6ED000654A3E"
+  ],
+  "goversioninfo": "v1.4.1"
+}

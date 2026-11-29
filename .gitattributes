@@ -1,0 +1,6 @@
+# Fixtures test exact bytes (CRLF lines, partial lines); never normalise them
+testdata/** -text
+
+# Shell script must keep LF or it breaks on Linux/macOS (and CI)
+android/gradlew text eol=lf
+*.bat text eol=crlf

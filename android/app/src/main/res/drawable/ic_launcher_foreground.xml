@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The 24 dp notification geometry at 3x, centred in the 108 dp adaptive canvas (66 dp safe zone). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M57,39H30v33h48V54" android:strokeColor="#FFEEE7DA" android:strokeWidth="6"
+        android:strokeLineJoin="round" android:strokeLineCap="round" android:fillColor="#00000000" />
+    <path android:pathData="M63,27h15v30l-7.5,-6l-7.5,6z" android:fillColor="#FFE9B949" />
+</vector>

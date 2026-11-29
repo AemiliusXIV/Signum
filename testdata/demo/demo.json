@@ -1,0 +1,29 @@
+{
+  "about": "Made-up shows for the README pictures and the demo copy. Nothing here is a real show. Paths are relative to a video folder; records give hours ago and the device.",
+  "favourites": ["northbound"],
+  "files": {
+    "Northbound/Season 1": { "pattern": "Northbound - S01E{e:02} - {t}.mkv", "titles": ["First Light", "The Crossing", "Pack Ice", "Signal Fire", "Old Maps", "Driftwood", "The Ferryman", "Northern Lights"] },
+    "Northbound/Season 2": { "pattern": "Northbound - S02E{e:02} - {t}.mkv", "titles": ["Thaw", "The Long Road", "Echoes", "Iron Bridge", "Lantern Hall", "Whiteout", "Homeward", "The Last Harbour"] },
+    "Northbound/Specials": { "pattern": "Northbound - S00E{e:02} - {t}.mkv", "titles": ["The Long Way Round"] },
+    "The Lighthouse Keepers": { "pattern": "The Lighthouse Keepers - S01E{e:02} - {t}.mkv", "titles": ["Storm Warning", "The Keeper's Log", "Fog Bell", "Rocks and Reefs", "Low Tide", "The Beacon"] },
+    "Paper Moons/Paper Moons": { "pattern": "Paper Moons - S01E{e:02} - {t}.mkv", "titles": ["Cut Out", "Folded", "The Origami Club", "Paper Cranes", "Crease", "Tissue Paper", "Inkwell", "Watermark", "Deckle Edge", "Full Moon"] },
+    "Paper Moons/Paper Moons Tidewater": { "pattern": "Paper Moons Tidewater - S01E{e:02} - {t}.mkv", "titles": ["High Water", "Paper Boats", "The Estuary", "Moon Pull", "Undertow", "Spring Tide"] },
+    "Saltwater": { "pattern": "Saltwater - S01E{e:02} - {t}.mkv", "titles": ["Brine", "The Salt Flats", "Evaporation", "Crystals", "Sea Spray", "Harvest"] },
+    "Glasshouse/Season 1": { "pattern": "Glasshouse - S01E{e:02} - {t}.mkv", "titles": ["Seedlings", "Condensation", "Cuttings", "Greenhouse Effect", "Repotting", "In Bloom"] },
+    "Glasshouse/Season 2": { "pattern": "Glasshouse - S02E{e:02} - {t}.mkv", "titles": ["Frost", "Panes", "Grafting", "Overgrown", "Pruning", "Harvest Moon"] }
+  },
+  "lengthMinutes": { "northbound": 44, "the-lighthouse-keepers": 28, "paper-moons": 24, "paper-moons-tidewater": 24, "saltwater": 30, "glasshouse": 26 },
+  "records": [
+    { "key": "show:northbound|s01e{1-8}", "watched": true, "hoursAgo": 200, "device": "desktop" },
+    { "key": "show:northbound|s02e01", "watched": true, "hoursAgo": 50, "device": "tablet" },
+    { "key": "show:northbound|s02e02", "watched": true, "hoursAgo": 26, "device": "desktop" },
+    { "key": "show:northbound|s02e03", "posMinutes": 12.6, "hoursAgo": 1.5, "device": "phone" },
+    { "key": "show:the-lighthouse-keepers|s01e{1-3}", "watched": true, "hoursAgo": 90, "device": "tablet" },
+    { "key": "show:the-lighthouse-keepers|s01e04", "posMinutes": 20.2, "hoursAgo": 30, "device": "tablet" },
+    { "key": "show:paper-moons|s01e{1-10}", "watched": true, "hoursAgo": 400, "device": "phone" },
+    { "key": "show:paper-moons-tidewater|s01e01", "watched": true, "hoursAgo": 70, "device": "phone" },
+    { "key": "show:glasshouse|s01e{1-6}", "watched": true, "hoursAgo": 700, "device": "desktop" },
+    { "key": "show:glasshouse|s02e{1-6}", "watched": true, "hoursAgo": 600, "device": "desktop" }
+  ],
+  "art": ["northbound", "northbound#s2", "the-lighthouse-keepers", "paper-moons", "paper-moons-tidewater", "glasshouse", "glasshouse#s2"]
+}

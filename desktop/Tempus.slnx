@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Tempus.Core.Tests/Tempus.Core.Tests.csproj" />
+  <Project Path="Tempus.Core/Tempus.Core.csproj" />
+  <Project Path="Tempus.Desktop/Tempus.Desktop.csproj" />
+</Solution>

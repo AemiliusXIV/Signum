@@ -1,0 +1,150 @@
+<Window x:Class="Tempus.Desktop.UI.WelcomeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Welcome · Signum" Width="860" Height="620" ResizeMode="CanMinimize">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="200" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Step rail -->
+        <Border Background="{DynamicResource Card}">
+            <StackPanel Margin="20,24,12,0">
+                <TextBlock Text="Signum" Style="{StaticResource Subtitle}" Margin="0,0,0,20" />
+                <StackPanel x:Name="Rail" />
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Column="1" Margin="32,24,32,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <Grid>
+                    <!-- 0 welcome -->
+                    <StackPanel x:Name="Page0">
+                        <TextBlock Text="Signum" FontFamily="{DynamicResource Serif}" FontSize="56" Foreground="{DynamicResource Ink}" />
+                        <TextBlock Text="Pick up where you left off, on any of your devices." FontFamily="{DynamicResource Serif}" FontSize="24" Foreground="{DynamicResource Gold}" TextWrapping="Wrap" Margin="0,4,0,20" />
+                        <DockPanel Margin="0,0,0,10"><Border DockPanel.Dock="Left" Width="12" Height="2" Background="{DynamicResource GoldFill}" VerticalAlignment="Top" Margin="0,10,12,0" /><TextBlock Style="{StaticResource Body}" Text="Stop an episode on your PC and carry on from the same moment on your phone or tablet." /></DockPanel>
+                        <DockPanel Margin="0,0,0,10"><Border DockPanel.Dock="Left" Width="12" Height="2" Background="{DynamicResource GoldFill}" VerticalAlignment="Top" Margin="0,10,12,0" /><TextBlock Style="{StaticResource Body}" Text="You keep watching in VLC. Signum keeps track from the tray." /></DockPanel>
+                        <DockPanel><Border DockPanel.Dock="Left" Width="12" Height="2" Background="{DynamicResource GoldFill}" VerticalAlignment="Top" Margin="0,10,12,0" /><TextBlock Style="{StaticResource Body}" Text="No account, no cloud. Your devices talk to each other directly, so what you've watched follows you from one to the next." /></DockPanel>
+                    </StackPanel>
+
+                    <!-- 1 genuine copy -->
+                    <StackPanel x:Name="Page1">
+                        <TextBlock Text="Before you start" Style="{StaticResource Title}" Margin="0,0,0,12" />
+                        <Border Style="{StaticResource CardBorder}">
+                            <StackPanel>
+                                <TextBlock x:Name="NoticeTitle" FontWeight="SemiBold" FontSize="16" />
+                                <TextBlock x:Name="NoticeSubtitle" Style="{StaticResource Hint}" />
+                                <TextBlock x:Name="NoticeBody" Style="{StaticResource Body}" Margin="0,10,0,0" />
+                                <Button x:Name="ProjectLink" Style="{StaticResource Link}" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- 2 VLC -->
+                    <StackPanel x:Name="Page2">
+                        <TextBlock Text="Connect to VLC" Style="{StaticResource Title}" Margin="0,0,0,12" />
+                        <TextBlock Style="{StaticResource Body}" Text="Signum follows VLC through VLC's own web interface. It stays on this PC, so nothing is opened to your network, and it needs switching on once. Signum can do that for you: close VLC first." />
+                        <TextBlock x:Name="VlcStatus" Style="{StaticResource Body}" Margin="0,14,0,0" />
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                            <Button x:Name="SetUpVlc" Content="Set it up for me" Style="{StaticResource Primary}" Margin="0,0,8,0" />
+                            <Button x:Name="TestVlc" Content="Test connection" />
+                        </StackPanel>
+                        <TextBlock x:Name="VlcResult" Style="{StaticResource Body}" Margin="0,12,0,0" />
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,16,0,0" Text="Prefer to do it yourself? In VLC: Tools &gt; Preferences, Show settings: All. Interface &gt; Main interfaces: tick Web. Main interfaces &gt; Lua: set a password, then enter it in Signum's Settings &gt; VLC." />
+                        <Button x:Name="GetVlc" Style="{StaticResource Link}" Content="Don't have VLC? Get it from videolan.org" Margin="0,10,0,0" />
+                    </StackPanel>
+
+                    <!-- 3 name -->
+                    <StackPanel x:Name="Page3">
+                        <TextBlock Text="This PC's name" Style="{StaticResource Title}" Margin="0,0,0,12" />
+                        <TextBlock Style="{StaticResource Body}" Text="Your other devices show it, as in &quot;last watched on pc&quot;. Give each device its own name, like pc, phone and tablet." />
+                        <TextBox x:Name="DeviceName" Width="260" HorizontalAlignment="Left" Margin="0,14,0,0" />
+                        <TextBlock x:Name="NameError" Style="{StaticResource Hint}" Foreground="{DynamicResource Problem}" />
+                        <TextBlock Style="{StaticResource Hint}" Text="Lowercase letters, numbers and dashes." />
+                    </StackPanel>
+
+                    <!-- 4 pair -->
+                    <StackPanel x:Name="Page4">
+                        <TextBlock Text="Pair your devices" Style="{StaticResource Title}" Margin="0,0,0,12" />
+                        <StackPanel x:Name="PairBuiltIn">
+                            <!-- Before sync starts: say why Windows is about to ask about the network. -->
+                            <Border x:Name="NetworkIntro" Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="First, sync needs your network" FontWeight="SemiBold" FontSize="15" />
+                                    <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" Text="When you press Start sync, Windows asks whether &quot;Signum sync&quot; may use the network. That's Signum's built-in sync. Choose Allow so your devices can find each other. If you open Show more, keep Private networks ticked; that's the one your home Wi-Fi uses." />
+                                    <Button x:Name="StartSync" Content="Start sync" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0,12,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock x:Name="PairIntro" Visibility="Collapsed" Style="{StaticResource Body}" Text="Got Signum on your phone or tablet? Open it, go to the menu &gt; Settings &gt; Devices &amp; sync &gt; Scan a code, and point it at this code. Both devices need to be on: on the same Wi-Fi, or each with its own internet connection. No phone nearby? Skip this and pair later from the tray icon." />
+                            <Grid x:Name="PairArea" Visibility="Collapsed" Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Background="White" CornerRadius="4" Padding="8" Width="200" Height="200" VerticalAlignment="Top">
+                                    <Image x:Name="Qr" RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="20,0,0,0">
+                                    <TextBlock x:Name="PairStatus" Style="{StaticResource Hint}" />
+                                    <Border x:Name="Confirm" Style="{StaticResource CardBorder}" Visibility="Collapsed" Margin="0,6,0,10">
+                                        <StackPanel>
+                                            <TextBlock x:Name="ConfirmText" Style="{StaticResource Body}" />
+                                            <TextBlock x:Name="Code" FontFamily="{DynamicResource Mono}" FontSize="28" FontWeight="Medium" Margin="0,6,0,8" Foreground="{DynamicResource Ink}" />
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button x:Name="Yes" Content="Yes, they match" Style="{StaticResource Primary}" Margin="0,0,8,0" />
+                                                <Button x:Name="No" Content="No, they don't" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                    <TextBlock x:Name="PairProof" Style="{StaticResource Body}" Foreground="{DynamicResource Teal}" TextWrapping="Wrap" />
+                                    <ProgressBar x:Name="PairWorking" IsIndeterminate="True" Height="3" Width="180" HorizontalAlignment="Left" Margin="0,6,0,0" Visibility="Collapsed" />
+                                    <StackPanel x:Name="Devices" Margin="0,8,0,0" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                        <StackPanel x:Name="PairFolder" Visibility="Collapsed">
+                            <TextBlock Style="{StaticResource Body}" Text="Signum reads and writes its progress files in a folder that your own Syncthing keeps the same on all your devices." />
+                            <ComboBox x:Name="StFolders" Width="460" HorizontalAlignment="Left" Margin="0,14,0,0" />
+                            <TextBlock x:Name="FolderShown" Style="{StaticResource Hint}" />
+                        </StackPanel>
+                        <Button x:Name="ModeLink" Style="{StaticResource Link}" Margin="0,16,0,0" />
+                    </StackPanel>
+
+                    <!-- 5 shows -->
+                    <StackPanel x:Name="Page5">
+                        <TextBlock Text="Where are your shows?" Style="{StaticResource Title}" Margin="0,0,0,12" />
+                        <TextBlock Style="{StaticResource Body}" Text="Pick the folders with your videos. Signum then lists every show and episode on this PC, with a button to play the next one, and &quot;Continue watching&quot; in the tray menu." />
+                        <TextBlock Style="{StaticResource Body}" Margin="0,10,0,0" Text="Folders inside the ones you pick are included, except games and other programs. Signum only looks at these folders, and only at the names of videos. Nothing is uploaded." />
+                        <ListBox x:Name="VideoFolderList" Margin="0,14,0,0" MinHeight="70" MaxHeight="170" />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button x:Name="AddVideoFolder" Content="Add a folder" Margin="0,0,8,0" />
+                            <Button x:Name="RemoveVideoFolder" Content="Remove" />
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,10,0,0" Text="Without folders, Signum still follows what you play in VLC, but Shows only lists what you've watched. You can add folders later in Settings." />
+                    </StackPanel>
+
+                    <!-- 6 done -->
+                    <StackPanel x:Name="Page6">
+                        <TextBlock Text="You're all set" Style="{StaticResource Title}" Margin="0,0,0,12" />
+                        <TextBlock Style="{StaticResource Body}" Text="Just watch in VLC like you always do. When you open an episode, Signum takes you to where you stopped on any of your devices, and once you're past 90% it counts as watched." />
+                        <TextBlock Style="{StaticResource Body}" Margin="0,12,0,0" Text="Signum waits in the tray by the clock. Click its icon to see your shows, or right-click it for everything else. If it's tucked away under the ^ arrow, drag it onto the taskbar to keep it in reach." />
+                        <TextBlock x:Name="NetworkLater" Style="{StaticResource Hint}" Margin="0,10,0,0" Visibility="Collapsed"
+                                   Text="When sync starts, Windows asks whether &quot;Signum sync&quot; may use the network. That's Signum's built-in sync: choose Allow, and under Show more keep Private networks ticked." />
+                        <CheckBox x:Name="StartWithWindows" Content="Start Signum with Windows (recommended)" IsChecked="True" Margin="0,18,0,0" />
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+
+            <DockPanel Grid.Row="1" Margin="0,16,0,0" LastChildFill="False">
+                <Button DockPanel.Dock="Left" x:Name="BackButton" Content="Back" MinWidth="90" />
+                <Button DockPanel.Dock="Right" x:Name="NextButton" Style="{StaticResource Primary}" MinWidth="120" />
+                <Button DockPanel.Dock="Right" x:Name="SkipButton" Content="Skip for now" Margin="0,0,8,0" />
+            </DockPanel>
+        </Grid>
+    </Grid>
+</Window>
