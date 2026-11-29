@@ -34,23 +34,12 @@ VLC stays the player. On Windows, Signum reads VLC's position through VLC's own 
 
 Each device writes its own small history file. A bundled copy of [Syncthing](https://syncthing.net) carries those files between your devices, encrypted, and every device takes the newest entry per episode. The file format is in [spec/FORMAT.md](spec/FORMAT.md).
 
-## Get it
+## Download
 
-Only from this repository's [releases page](https://github.com/AemiliusXIV/Signum/releases). Signum is free and always will be. A copy from anywhere else may not be genuine.
-
-- **Windows 10 or 11, 64-bit:** run `Signum-Setup-<version>.exe`. It installs for your user only, no admin needed. The installer isn't code-signed yet, so Windows may say it "protected your PC" the first time: choose More info, then Run anyway. The release's `SHA256SUMS.txt` lets you check the download is the one published here.
-- **Android 8 or newer, 64-bit** (nearly every phone and tablet from the last several years): install `Signum-<version>.apk`. Android will ask you to allow installs from your browser or file manager first.
-
-Then follow [docs/SETUP.md](docs/SETUP.md). It takes about five minutes.
-
-## Building it yourself
-
-- Windows app: .NET 10 SDK, then `dotnet build desktop/Tempus.slnx` and `dotnet test desktop/Tempus.slnx` (the test run alone doesn't build the app). The installer needs Inno Setup 6: `desktop/installer/build.ps1`.
-- Android app: JDK 17 and the Android SDK, then `./gradlew :app:assembleDebug` in `android/`.
-- The sync engine: `python engine/build.py windows` and `python engine/build.py android` build it from Syncthing's signed source (the script fetches Go and checks it against a pinned checksum; Android also needs the NDK). `python engine/licences.py` then collects the licence texts of everything inside it. See [engine/README.md](engine/README.md).
+Get the latest version from the [releases page](https://github.com/AemiliusXIV/Signum/releases): the installer for Windows 10 or 11, the APK for Android 8 or newer (both 64-bit). Setting up takes about five minutes, and [docs/SETUP.md](docs/SETUP.md) walks you through it.
 
 ## Licence
 
-Source-available; see [LICENSE](LICENSE). Third-party parts keep their own licences, listed in [NOTICE](NOTICE). Signum works with VLC but isn't made by, affiliated with or endorsed by VideoLAN.
+Signum is free and source-available, and comes as is: you use it at your own risk, and its author isn't responsible for lost progress, changed player settings or anything else that comes from using it. The full terms are in the [licence](LICENSE). Parts made by others keep their own licences, listed in [NOTICE](NOTICE). Signum works with VLC but isn't made by, affiliated with or endorsed by VideoLAN.
 
 Privacy: [PRIVACY.md](PRIVACY.md). Found a security problem? [SECURITY.md](SECURITY.md).
