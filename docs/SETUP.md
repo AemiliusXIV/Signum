@@ -5,7 +5,7 @@ About five minutes. Start with the PC if you have one; otherwise any device can 
 ## On the PC
 
 1. Install VLC from <https://www.videolan.org> if you haven't.
-2. Run `Signum-Setup-<version>.exe`. Leave **Start Signum with Windows** ticked: Signum waits quietly in the tray, by the clock.
+2. Run `Signum-Setup-<version>.exe`. If Windows says it protected your PC, choose **More info**, then **Run anyway**: Signum isn't code-signed yet. Leave **Start Signum with Windows** ticked: Signum waits quietly in the tray, by the clock.
 3. The introduction opens. Read the short note about genuine copies, then:
    - **VLC:** close VLC and click **Set it up for me**. Signum switches on VLC's web interface (only reachable from your own PC) and gives it a password. Your old VLC settings are backed up first, and **Undo the VLC change** in Settings puts them back. Start VLC again and press **Test connection**.
    - **This PC's name:** it shows up as "last watched on pc". Lowercase letters, numbers and dashes.
