@@ -6,6 +6,8 @@ using Tempus.Desktop.Diagnostics;
 using Tempus.Desktop.Library;
 using Tempus.Desktop.Tracking;
 
+using K = Tempus.Core.Shelf.Kind;
+
 namespace Tempus.Desktop.UI;
 
 /// <summary>
@@ -79,7 +81,17 @@ public partial class ShowsWindow : Window
             PlayEpisode.IsEnabled = Episodes.SelectedItems.Count == 1 && Episodes.SelectedItem is EpisodeItem { Ep.Files.Count: > 0 };
             MarkUpTo.Visibility = UpToHere().Count > 1 ? Visibility.Visible : Visibility.Collapsed;
             ForgetEpisodes.Header = Episodes.SelectedItems.Count == 1 ? "Forget this episode…" : $"Forget these {Episodes.SelectedItems.Count} episodes…";
+            // Episodes are placed by their number; films, specials and extras can be moved between those three.
+            var picked = Episodes.SelectedItems.Cast<EpisodeItem>().ToList();
+            bool movable = picked.All(i => i.Ep.Kind is K.Film or K.Special or K.Extra && i.Ep.Files.Count > 0);
+            MoveSeparator.Visibility = movable ? Visibility.Visible : Visibility.Collapsed;
+            MoveFilms.Visibility = movable && picked.Any(i => i.Ep.Kind != K.Film) ? Visibility.Visible : Visibility.Collapsed;
+            MoveSpecials.Visibility = movable && picked.Any(i => i.Ep.Kind != K.Special) ? Visibility.Visible : Visibility.Collapsed;
+            MoveExtras.Visibility = movable && picked.Any(i => i.Ep.Kind != K.Extra) ? Visibility.Visible : Visibility.Collapsed;
         };
+        MoveFilms.Click += (_, _) => MoveTo(K.Film);
+        MoveSpecials.Click += (_, _) => MoveTo(K.Special);
+        MoveExtras.Click += (_, _) => MoveTo(K.Extra);
         PlayNextButton.Click += (_, _) => { if (_playing is { } e) _host.Play(e, this); };
         PlayEpisode.Click += (_, _) => { if (Episodes.SelectedItem is EpisodeItem e) _host.Play(e.Ep, this); };
         Episodes.MouseDoubleClick += (_, e) =>
@@ -302,17 +314,25 @@ public partial class ShowsWindow : Window
         BandCountsRow.ToolTip = series.Length > 0 ? $"{series} {numbers}" : numbers;
         if (s.Group == EpisodeLabel.OtherGroup) SetPlay(null);
         else if (chip == null) SetPlay(s.Show.Next);
-        else SetPlay(VideoLibrary.NextUp(chip.Items.Select(e => e.Ep.State).ToList()) is var i and >= 0 ? chip.Items[i].Ep : null);
+        else SetPlay(VideoLibrary.NextUp(chip.Counted.Select(e => e.Ep.State).ToList()) is var i and >= 0 ? chip.Counted[i].Ep : null);
         var items = chip?.Items ?? s.Episodes;
         var eps = items.Where(e => e.Ep.Kind == Tempus.Core.Shelf.Kind.Episode || e.Ep.Kind == Tempus.Core.Shelf.Kind.Other).ToList();
         Ticks.ItemsSource = eps.Count is > 0 and <= 60 ? eps.Select(e => new TickItem(e.Record)).ToList() : null;
         ShowProgressColumns(items.Any(e => e.Known));
         Episodes.ItemsSource = items;
+        // A series tab with its own films or specials: those come under headings below its episodes.
+        var view = System.Windows.Data.CollectionViewSource.GetDefaultView(items);
+        view.GroupDescriptions.Clear();
+        if (items.Select(e => e.Heading).Distinct().Count() > 1)
+            view.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(EpisodeItem.Heading)));
     }
 
 #if DEBUG
     internal void SelectForRender(string name) =>
         ShowList.SelectedItem = ShowList.Items.Cast<ShowItem>().FirstOrDefault(s => s.Name.Contains(name, StringComparison.OrdinalIgnoreCase));
+
+    internal void SelectTabForRender(string name) =>
+        SectionBar.SelectedItem = SectionBar.Items.Cast<SectionChip>().FirstOrDefault(c => c.Name == name);
 #endif
 
     /// <summary>
@@ -376,6 +396,16 @@ public partial class ShowsWindow : Window
             || picked.Ep.Kind != Tempus.Core.Shelf.Kind.Episode || Episodes.ItemsSource is not IEnumerable<EpisodeItem> shown) return [];
         var list = shown.ToList();
         return list.Take(list.IndexOf(picked) + 1).Where(e => !e.Record.Watched).ToList();
+    }
+
+    private void MoveTo(K kind)
+    {
+        if (ShowList.SelectedItem is not ShowItem s) return;
+        var paths = Episodes.SelectedItems.Cast<EpisodeItem>().SelectMany(i => i.Ep.Files.Select(f => f.RelPath)).ToList();
+        if (paths.Count == 0) return;
+        _host.Place(paths, s.Show.Group, kind);
+        Log.Line($"[shows] moved {paths.Count} file(s) of {s.Name} to {kind}");
+        RefreshData();
     }
 
     private void Mark(bool watched) => Mark(Episodes.SelectedItems.Cast<EpisodeItem>().ToList(), watched);
@@ -488,16 +518,25 @@ public partial class ShowsWindow : Window
         public List<EpisodeItem> Extras { get; init; } = [];
         public IEnumerable<EpisodeItem> All => Episodes.Concat(Specials).Concat(Extras);
 
-        /// <summary>One chip per season or series, then Specials and Extras; a plain show with neither gets none.</summary>
+        /// <summary>
+        /// One chip per season or series (with its own films and specials below its episodes), a chip per folder
+        /// of only films, then the other specials and films, then Extras. A plain show with none of those gets none.
+        /// </summary>
         public List<SectionChip> Chips()
         {
             var chips = new List<SectionChip>();
             var sections = Episodes.Select(e => e.Ep.Section).Distinct().ToList();
+            var tabbed = Specials.Where(e => e.Ep.Section.Length > 0).ToList();
+            var general = Specials.Where(e => e.Ep.Section.Length == 0).ToList();
+            List<EpisodeItem> With(string sec, List<EpisodeItem> eps) => eps.Concat(tabbed.Where(e => e.Ep.Section == sec)).ToList();
             if (sections.Count > 1 || sections is [{ Length: > 0 }])
-                chips.AddRange(sections.Select(sec => new SectionChip(sec.Length > 0 ? sec : "Episodes", sec, Tempus.Core.Shelf.Kind.Episode, Episodes.Where(e => e.Ep.Section == sec).ToList())));
-            else if (Episodes.Count > 0 && (Specials.Count > 0 || Extras.Count > 0))
+                chips.AddRange(sections.Select(sec => new SectionChip(sec.Length > 0 ? sec : "Episodes", sec, Tempus.Core.Shelf.Kind.Episode, With(sec, Episodes.Where(e => e.Ep.Section == sec).ToList()))));
+            else if (Episodes.Count > 0 && Specials.Count + Extras.Count > 0)
                 chips.Add(new SectionChip("Episodes", "", Tempus.Core.Shelf.Kind.Episode, Episodes));
-            if (Specials.Count > 0) chips.Add(new SectionChip("Specials", "", Tempus.Core.Shelf.Kind.Special, Specials));
+            foreach (var sec in tabbed.Select(e => e.Ep.Section).Distinct().Where(x => !sections.Contains(x)))
+                chips.Add(new SectionChip(sec, sec, Tempus.Core.Shelf.Kind.Film, tabbed.Where(e => e.Ep.Section == sec).ToList()));
+            if (general.Count > 0)
+                chips.Add(new SectionChip(general.All(e => e.Ep.Kind == Tempus.Core.Shelf.Kind.Film) ? "Films" : "Specials", "", Tempus.Core.Shelf.Kind.Special, general));
             if (Extras.Count > 0) chips.Add(new SectionChip("Extras", "", Tempus.Core.Shelf.Kind.Extra, Extras));
             return chips;
         }
@@ -553,7 +592,7 @@ public partial class ShowsWindow : Window
             string name = chip.Kind == Tempus.Core.Shelf.Kind.Episode ? Tempus.Core.Shelf.SeriesOf(chip.Section) ?? chip.Name : chip.Name;
             var mine = chip.Kind == Tempus.Core.Shelf.Kind.Episode && Tempus.Core.Shelf.SeriesOf(chip.Section) is { } sr
                 ? Episodes.Where(e => Tempus.Core.Shelf.SeriesOf(e.Ep.Section) == sr).ToList()
-                : chip.Items;
+                : chip.Counted;
             return (name, $"{mine.Count(e => e.Record.Watched)} of {mine.Count} · {Watched} of {Episodes.Count} in all");
         }
 
@@ -585,6 +624,12 @@ public partial class ShowsWindow : Window
         // The section chip already names the season or series.
         public string Label { get; } = ep.Title ?? (ep.Section.Length > 0 && ep.Label.Season > 0 ? $"Episode {ep.Label.Episode}" : ep.Label.Spoken);
         public string Full => ep.Spoken;
+        public string Heading => ep.Kind switch
+        {
+            Tempus.Core.Shelf.Kind.Film => "Films",
+            Tempus.Core.Shelf.Kind.Special => "Specials",
+            _ => "",
+        };
         public string FileTip => ep.Files.Count switch
         {
             0 => "Not on this PC",
@@ -610,7 +655,10 @@ public partial class ShowsWindow : Window
         public string Section { get; } = section;
         public Tempus.Core.Shelf.Kind Kind { get; } = kind;
         public List<EpisodeItem> Items { get; } = items;
-        public string Counts => Items.Count(e => e.Record.Watched) is var w && w == Items.Count ? "✓" : $"{w}/{Items.Count}";
+        /// <summary>What the numbers and Play go by: a series' episodes, not the films and specials under it.</summary>
+        public List<EpisodeItem> Counted => Kind == Tempus.Core.Shelf.Kind.Episode && Items.Any(e => e.Ep.Kind is Tempus.Core.Shelf.Kind.Episode or Tempus.Core.Shelf.Kind.Other)
+            ? Items.Where(e => e.Ep.Kind is Tempus.Core.Shelf.Kind.Episode or Tempus.Core.Shelf.Kind.Other).ToList() : Items;
+        public string Counts => Counted.Count(e => e.Record.Watched) is var w && w == Counted.Count ? "✓" : $"{w}/{Counted.Count}";
     }
 
     /// <summary>Edge-code tick: full gold = watched, half = in progress, outline = not started.</summary>

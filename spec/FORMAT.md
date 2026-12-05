@@ -148,7 +148,7 @@ Limitation: a show forget covers the keys the forgetting device knows about. An 
 
 ### Clock guard
 
-"Newest wins" trusts device clocks, so a device whose clock runs behind would lose its own later actions. Before appending, a device looks up the newest record it has for that key (forget lines included). If the new record's `ts` isn't later, it is written at that record's `ts` plus 1 ms. A new action then always beats the record it was based on. Reports ("Report a problem") also list records stamped more than a day in the future, which point at a device with its clock set wrong.
+"Newest wins" trusts device clocks, so a device whose clock runs behind would lose its own later actions. Before appending, a device looks up the newest record it has for that key (forget lines included; for shared choices such as `fav:`, `same:`, `art:`, `setting:` and `gone:` lines, the newest line with that exact key). If the new record's `ts` isn't later, it is written at that record's `ts` plus 1 ms. A new action then always beats the record it was based on. Reports ("Report a problem") also list records stamped more than a day in the future, which point at a device with its clock set wrong.
 
 ## Watched rule
 
@@ -158,11 +158,13 @@ Limitation: a show forget covers the keys the forgetting device knows about. An 
 
 Checked once, on the first look at a newly opened episode. When its merged state is `watched == false`, `pos >= 30000`, not a short video, and (`dur == 0` or `pos < 0.95 * dur`, the highest watched share a device can be set to), and the player is more than 10 s away from `pos`: seek to `pos`.
 
+"Newly opened" means a different episode. On Android, VLC lets go of its session when the screen locks and can come back with a new id; the same title back within 30 minutes, or under a new id, carries on the same session, with no resume, restart or guard.
+
 The newest synced position wins over the player's own memory. VLC (both versions) resumes from where *this* device last stopped, which is stale after watching on another device: phone, then tablet, then phone again should land on the tablet's position. When the player already sits within 10 s of the synced position (it remembered the same spot), Signum leaves it alone. Only on open, so it never fights a scrub made while watching.
 
-**Length check.** When the synced record's `dur` and the playing file's length are both known and more than 10% apart, the jump is offered ("Jump to 18:33?") instead of made, whatever the resume setting. It's likely another cut, or a name that matched the wrong file.
+**Length check.** When the synced record's `dur` and the playing file's length are both known and more than 10% apart, the jump is offered ("Jump to 18:33?") instead of made, whatever the resume setting. It's likely another cut, or a name that matched the wrong file. Opening an episode from Signum's own lists follows the same rule: the start position (`:start-time` on Windows, the `position` extra on Android) is left out when the file's length is more than 10% off, so the tracker can offer it.
 
-**Guard window.** VLC applies its own remembered spot a moment after playback starts, sometimes after that first look (and VLC for Android keeps a separate memory per way of opening a file). So for 10 s after opening, one jump that lands more than 10 s away from the synced position is moved back. Only once: a second jump in those seconds is the user's. Signum's own Undo / Start over buttons switch the guard off. After restarting a finished episode from 0:00, only a jump that lands where VLC on this device could remember stopping counts as VLC's: near the end (from 10 points below the watched share), or close to this device's own last saved position or where VLC stood when the episode opened. A skip anywhere else is the user's and stays.
+**Guard window.** VLC applies its own remembered spot a moment after playback starts, sometimes after that first look (and VLC for Android keeps a separate memory per way of opening a file). So for 10 s after opening, one jump that lands where VLC on this device could remember stopping is moved back: close to this device's own last saved position, or to where VLC stood when the episode opened (if that was more than 10 s in), or, after restarting a finished episode from 0:00, near the end (from 10 points below the watched share). Only once: a second jump in those seconds is the user's, and so is a skip anywhere else. Signum's own Undo / Start over buttons switch the guard off.
 
 ## Compaction
 

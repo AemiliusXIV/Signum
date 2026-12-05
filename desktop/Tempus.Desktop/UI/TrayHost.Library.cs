@@ -153,10 +153,15 @@ public sealed partial class TrayHost
         _ = RescanAsync();
     }
 
+    // Asked again while a scan runs (a folder added, files copied in): one more scan once it's done, which
+    // sees the new folder list. More asks in the meantime still make only one.
+    private bool _rescanAgain;
+
     public async Task RescanAsync()
     {
-        if (_scanning) return;
+        if (_scanning) { _rescanAgain = true; return; }
         _scanning = true;
+        _rescanAgain = false;
         LibraryChanged?.Invoke();
         try
         {
@@ -172,6 +177,7 @@ public sealed partial class TrayHost
         ImportVlcHistoryOnce();
         FollowSharedSettings();
         if (_settings.FetchArt) _ = FetchArtAsync();
+        if (_rescanAgain) _ = RescanAsync();
     }
 
     // ------------------------------------------------------------------ artwork
@@ -265,7 +271,7 @@ public sealed partial class TrayHost
     {
         if (_store is not { } st) return [];
         if (_library.Moves.Count > 0) st.NoteMoves(_library.Moves); // a fresh store after a settings change
-        return Shows.Build(_library, st.LoadMerged(), st.Keys(), _settings.GroupShows);
+        return Shows.Build(_library, st.LoadMerged(), st.Keys(), _settings.GroupShows, _settings.Placements);
     }
 
     /// <summary>The show's name as people write it, for menus and notices.</summary>
@@ -306,6 +312,12 @@ public sealed partial class TrayHost
         // Start where the newest position is, like the phone does, so VLC doesn't visibly jump.
         long? start = _settings.Resume == "jump" && WatchRules.ShouldResume(e.State)
             ? Math.Max(0, e.State!.Pos - _settings.RewindSeconds * 1000L) : null;
+        // Another cut of it (a length 10% off the saved one): open from the start and let the tracker ask first.
+        if (start != null && MediaLength.Of(file.FullPath) is { } len && WatchRules.DifferentCut(e.State!.Dur, len))
+        {
+            Log.Line($"[play] {file.Name} is {len / 1000}s, the saved position came from {e.State.Dur / 1000}s: asking first");
+            start = null;
+        }
         if (!Player.Play(file.FullPath, start))
             Notices.Plain("VLC didn't start", "Signum couldn't find VLC on this PC. Is it installed?");
     }
@@ -332,7 +344,7 @@ public sealed partial class TrayHost
             // Not one of the video folders in Settings: look at just this one, without keeping it.
             var extra = await Task.Run(() => LibraryScanner.Scan([folder], keepCache: false));
             var both = new VideoLibrary([.. _library.Files, .. extra.Files.Where(f => !_library.Files.Any(l => l.FullPath == f.FullPath))]);
-            show = Shows.ForFolder(Shows.Build(both, st.LoadMerged(), st.Keys(), _settings.GroupShows), folder);
+            show = Shows.ForFolder(Shows.Build(both, st.LoadMerged(), st.Keys(), _settings.GroupShows, _settings.Placements), folder);
             if (show != null)
             {
                 var old = _library;

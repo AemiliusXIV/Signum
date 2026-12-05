@@ -81,6 +81,14 @@ object Progress {
      * Spec "Clock guard": a new record lands after the newest one this device has seen for its
      * key ([seen], forget lines included), so a clock running behind can't lose the user's action.
      */
+    /**
+     * The newest record already in the folder for [record]'s key, for [stampedAfter] (forgets included).
+     * Shared choices (favourites, joins, artwork, removals) aren't in the merged episode view: looked up raw.
+     */
+    fun seenFor(files: Iterable<Pair<String, String>>, record: ProgressRecord, moves: Map<String, String> = emptyMap()): ProgressRecord? =
+        if (KeyMap.isMeta(record)) merge(readFiles(files).filter { it.key == record.key })[record.key]
+        else mergeFiles(files, includeForgotten = true, moves = moves)[record.key]
+
     fun stampedAfter(record: ProgressRecord, seen: ProgressRecord?): ProgressRecord =
         if (seen == null || record.ts.isAfter(seen.ts)) record else record.copy(ts = seen.ts.plusMillis(1))
 

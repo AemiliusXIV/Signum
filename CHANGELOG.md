@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.0.1
+
+### Both apps
+- Films get a place of their own. A film sits under the series it belongs to, below that series' episodes, with its specials; a folder of only films becomes its own tab. Names lose the part the tab already says, so "Paper Moons the Movie - Moonrise" reads "Moonrise" under Paper Moons.
+- Videos without an episode number are told apart by length when their name and folder don't say: over an hour is a film, under five minutes an extra, anything between a special. The length is read once and remembered.
+- Move to Films, Specials or Extras, when Signum guessed wrong. Now on Windows too.
+- A quick skip right after Signum resumed an episode is yours: it's no longer pulled back.
+- Marking the episode that's playing as watched sticks; the next save no longer undoes it.
+- Opening another cut of an episode from Signum asks before jumping, like opening it in VLC does.
+- Favourites, joins and other shared choices can't lose to a device whose clock runs behind.
+
+### Windows
+- A settings file that can't be read is kept aside, and Signum starts as if new instead of overwriting it.
+- Videos added while Signum is still looking through your folders are picked up when it's done.
+
+### Android
+- Locking and unlocking the phone mid-episode no longer counts as opening it again, so there are no jumps to the start or end and no repeated notifications.
+- Signum keeps its own history file tidy, so it doesn't grow without end.
+- Two shows with the same name open the one you tapped.
+
 ## 1.0.0 (2026-11-29)
 
 The first public release.

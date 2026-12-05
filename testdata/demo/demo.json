@@ -7,6 +7,8 @@
     "Northbound/Specials": { "pattern": "Northbound - S00E{e:02} - {t}.mkv", "titles": ["The Long Way Round"] },
     "The Lighthouse Keepers": { "pattern": "The Lighthouse Keepers - S01E{e:02} - {t}.mkv", "titles": ["Storm Warning", "The Keeper's Log", "Fog Bell", "Rocks and Reefs", "Low Tide", "The Beacon"] },
     "Paper Moons/Paper Moons": { "pattern": "Paper Moons - S01E{e:02} - {t}.mkv", "titles": ["Cut Out", "Folded", "The Origami Club", "Paper Cranes", "Crease", "Tissue Paper", "Inkwell", "Watermark", "Deckle Edge", "Full Moon"] },
+    "Paper Moons/Paper Moons/Films": { "pattern": "{t}.mkv", "titles": ["Paper Moons the Movie - Moonrise"] },
+    "Paper Moons/Paper Moons/Specials": { "pattern": "Paper Moons - S00E{e:02} - {t}.mkv", "titles": ["Paper Lanterns"] },
     "Paper Moons/Paper Moons Tidewater": { "pattern": "Paper Moons Tidewater - S01E{e:02} - {t}.mkv", "titles": ["High Water", "Paper Boats", "The Estuary", "Moon Pull", "Undertow", "Spring Tide"] },
     "Saltwater": { "pattern": "Saltwater - S01E{e:02} - {t}.mkv", "titles": ["Brine", "The Salt Flats", "Evaporation", "Crystals", "Sea Spray", "Harvest"] },
     "Glasshouse/Season 1": { "pattern": "Glasshouse - S01E{e:02} - {t}.mkv", "titles": ["Seedlings", "Condensation", "Cuttings", "Greenhouse Effect", "Repotting", "In Bloom"] },

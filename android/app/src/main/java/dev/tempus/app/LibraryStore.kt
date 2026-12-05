@@ -1,6 +1,7 @@
 package dev.tempus.app
 
 import android.content.Context
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.DocumentsContract
 import dev.tempus.core.EpisodeKeys
@@ -105,12 +106,25 @@ object LibraryStore {
                         // rules decide, so a file that used to be a movie keeps the hash its history is under.
                         val hash = if (EpisodeKeys.legacyFromPath(relPath) != null) null
                         else previous[uri to size]?.hash ?: runCatching { hash(context, Uri.parse(uri), size) }.getOrNull()
-                        out += Library.Entry(relPath, uri, size, hash)
+                        val entry = Library.Entry(relPath, uri, size, hash)
+                        // Length only for videos without a number (films vs specials); 0 = read, unknown.
+                        val dur = if (!entry.unnumbered) null
+                        else previous[uri to size]?.durMs ?: (length(context, Uri.parse(uri)) ?: 0L)
+                        out += entry.copy(durMs = dur)
                     }
                 }
             }
         }
     }
+
+    /** The video's length from its own data, or null; reads the file, so keep it off hot paths. */
+    fun length(context: Context, uri: Uri): Long? = runCatching {
+        val r = MediaMetadataRetriever()
+        try {
+            r.setDataSource(context, uri)
+            r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?.takeIf { it > 0 }
+        } finally { r.release() }
+    }.getOrNull()
 
     private fun hash(context: Context, uri: Uri, size: Long): String =
         context.contentResolver.openFileDescriptor(uri, "r")!!.use { pfd ->
@@ -130,13 +144,13 @@ object LibraryStore {
         val arr = JSONArray(file(context).readText())
         Library((0 until arr.length()).map { i ->
             val o = arr.getJSONObject(i)
-            Library.Entry(o.getString("p"), o.getString("u"), o.getLong("s"), o.optString("h").ifEmpty { null })
+            Library.Entry(o.getString("p"), o.getString("u"), o.getLong("s"), o.optString("h").ifEmpty { null }, if (o.has("d")) o.getLong("d") else null)
         })
     }.getOrElse { Library(emptyList()) }
 
     private fun save(context: Context, lib: Library) {
         val arr = JSONArray()
-        for (e in lib.entries) arr.put(JSONObject().put("p", e.relPath).put("u", e.uri).put("s", e.size).put("h", e.hash ?: ""))
+        for (e in lib.entries) arr.put(JSONObject().put("p", e.relPath).put("u", e.uri).put("s", e.size).put("h", e.hash ?: "").apply { e.durMs?.let { put("d", it) } })
         file(context).writeText(arr.toString())
     }
 }

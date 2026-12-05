@@ -11,10 +11,13 @@ namespace Tempus.Core;
 /// </summary>
 public static class Shelf
 {
-    public enum Kind { Episode, Special, Extra, Other }
+    public enum Kind { Episode, Special, Film, Extra, Other }
 
-    /// <summary>One video: its key and label, and where it sits under the picked folder (null when it's only in the history).</summary>
-    public sealed record Item(string Key, EpisodeLabel Label, string? RelPath, string? FileName = null)
+    /// <summary>
+    /// One video: its key and label, and where it sits under the picked folder (null when it's only in the history).
+    /// <paramref name="DurationMs"/>: its length, known only for videos without an episode number (films vs specials).
+    /// </summary>
+    public sealed record Item(string Key, EpisodeLabel Label, string? RelPath, string? FileName = null, long? DurationMs = null)
     {
         public string Name => RelPath is { } p ? p[(p.LastIndexOf('/') + 1)..] : FileName ?? Label.Item;
     }
@@ -30,7 +33,8 @@ public static class Shelf
         @"clean ?(opening|ending)|menus?|openings?|endings?|op ?[0-9]*|ed ?[0-9]*|making ?of|behind the scenes|bts|interviews?|bonus|documentary|" +
         @"panel|soundtracks?|ost)\b", RegexOptions.CultureInvariant);
     private static readonly Regex Special = new(
-        @"(?i)\b(ova ?[0-9]*|ovas|oad ?[0-9]*|ona|specials?|sp ?[0-9]*|sps|s00(e[0-9]+)?|recap|picture drama|movies?|films?)\b", RegexOptions.CultureInvariant);
+        @"(?i)\b(ova ?[0-9]*|ovas|oad ?[0-9]*|ona|specials?|sp ?[0-9]*|sps|s00(e[0-9]+)?|recap|picture drama)\b", RegexOptions.CultureInvariant);
+    private static readonly Regex Film = new(@"(?i)\b(movies?|films?)\b", RegexOptions.CultureInvariant);
 
     // Bracket contents that are release details, not names.
     private static readonly Regex Tech = new(
@@ -104,15 +108,30 @@ public static class Shelf
     public static Kind? KindOf(string cleanName, IReadOnlyList<string> dirs)
     {
         if (Extra.IsMatch(cleanName)) return Kind.Extra;
+        if (Film.IsMatch(cleanName)) return Kind.Film;
         if (Special.IsMatch(cleanName)) return Kind.Special;
         for (int i = dirs.Count - 1; i >= 1; i--)
         {
             string d = dirs[i];
             if (!SideDir.IsMatch(d)) continue;
-            return Special.IsMatch(d) && !Extra.IsMatch(d) ? Kind.Special : Kind.Extra;
+            if (Extra.IsMatch(d)) return Kind.Extra;
+            if (Film.IsMatch(d)) return Kind.Film;
+            return Special.IsMatch(d) ? Kind.Special : Kind.Extra;
         }
         return null;
     }
+
+    /// <summary>
+    /// Only for a video with no episode number whose name and folders say nothing: over an hour is a film,
+    /// under five minutes an extra, anything between a special. Null when the length isn't known.
+    /// </summary>
+    public static Kind? KindByLength(long? durationMs) => durationMs switch
+    {
+        null or <= 0 => null,
+        > 60 * 60_000L => Kind.Film,
+        < 5 * 60_000L => Kind.Extra,
+        _ => Kind.Special,
+    };
 
     /// <summary>Lowercase words only, for comparing names.</summary>
     public static string Words(string s) => EpisodeKeys.WordsOnly(EpisodeKeys.Lower(s.Normalize(NormalizationForm.FormC)));
@@ -123,10 +142,15 @@ public static class Shelf
     /// long as the folder's name goes with at least one show in it. Seasons and series become sections;
     /// openings, menus and trailers go to extras; OVAs, movies and season 0 to specials.
     /// </summary>
-    public static List<Show> Arrange(IReadOnlyList<Item> items)
+    /// <summary>The user's choice for one file (by path): the show it's in and what it is. Null show = not part of a show.</summary>
+    public sealed record Placement(string? Show, Kind? Kind = null);
+
+    public static List<Show> Arrange(IReadOnlyList<Item> items, IReadOnlyDictionary<string, Placement>? placements = null)
     {
-        var episodic = items.Where(i => i.Label.Season >= 0).ToList();
-        var loose = items.Where(i => i.Label.Season < 0).ToList();
+        placements ??= new Dictionary<string, Placement>();
+        Placement? PlacedAs(Item i) => i.RelPath is { } rp && placements.TryGetValue(rp, out var p) ? p : null;
+        var episodic = items.Where(i => i.Label.Season >= 0 && PlacedAs(i) == null).ToList();
+        var loose = items.Where(i => i.Label.Season < 0 || PlacedAs(i) != null).ToList();
 
         // 1. Episodes, by the show name in their key.
         var buckets = new List<Bucket>();
@@ -182,18 +206,27 @@ public static class Shelf
             var dirs = r.RelPath is { } rp ? rp.Split('/')[..^1] : [];
             string clean = CleanName(r.Name);
             Group? target = null;
-            if (dirs.Length > 0)
+            var placed = PlacedAs(r);
+            if (placed != null)
+            {
+                if (placed.Show != null)
+                {
+                    target = groups.FirstOrDefault(g => Words(g.Title) == Words(placed.Show));
+                    if (target == null) { target = new Group(null) { Title = placed.Show }; groups.Add(target); }
+                }
+            }
+            else if (dirs.Length > 0)
             {
                 string dir = string.Join('/', dirs);
                 target = groups.Where(g => g.Place is { } h && (dir == h || dir.StartsWith(h + "/", StringComparison.Ordinal))).MaxBy(g => g.Place!.Length);
             }
-            if (target == null)
+            if (target == null && placed == null)
             {
                 string w = Words(clean);
                 target = groups.Where(g => g.Names().Any(n => StartsWithWords(w, Words(n)))).MaxBy(g => g.Title.Length);
             }
             // Specials and extras with no show of their own in the library: their folder is the show.
-            if (target == null && dirs.Length >= 2 && KindOf(clean, dirs) != null)
+            if (target == null && placed == null && dirs.Length >= 2 && KindOf(clean, dirs) != null)
             {
                 string? folder = dirs.LastOrDefault(d => !SideDir.IsMatch(d) && !SeasonDir.IsMatch(d));
                 if (folder != null && folder != dirs[0])
@@ -204,7 +237,7 @@ public static class Shelf
                 }
             }
             if (target == null) { other.Add(new Row(r, Kind.Other, clean.Length > 0 ? clean : r.Label.Item, "")); continue; }
-            var kind = KindOf(clean, dirs) ?? Kind.Special;
+            var kind = placed?.Kind ?? (r.Label.Season == 0 ? Kind.Special : KindOf(clean, dirs) ?? KindByLength(r.DurationMs) ?? Kind.Special);
             target.Loose.Add(new Row(r, kind, WithoutShow(clean, target.Names()), ""));
         }
 
@@ -212,14 +245,70 @@ public static class Shelf
         {
             var zero = g.Main.SelectMany(b => b.Eps.Where(e => e.Label.Season == 0).Select(e => new Row(e, Kind.Special, SideTitle(e, g, b.Title), "")));
             var sideRows = g.Side.SelectMany(b => b.Eps.Select(e => new Row(e, b.Kind!.Value, SideTitle(e, g), ""))).ToList();
-            var specials = zero.Concat(sideRows.Where(x => x.Kind == Kind.Special)).Concat(g.Loose.Where(x => x.Kind == Kind.Special)).Order(Natural).ToList();
+            var episodes = Sections(g);
+            // Films stay in the specials list (neither counts), told apart by their kind.
+            var side = zero.Concat(sideRows).Concat(g.Loose).Where(x => x.Kind is Kind.Special or Kind.Film).ToList();
+            var specials = PlaceSides(g, episodes, side).Order(Natural).ToList();
             var extras = sideRows.Where(x => x.Kind == Kind.Extra).Concat(g.Loose.Where(x => x.Kind == Kind.Extra)).Order(Natural).ToList();
-            return new Show(g.Title, g.ArtTitle ?? g.Title, Sections(g), specials, extras);
+            return new Show(g.Title, g.ArtTitle ?? g.Title, episodes, specials, extras);
         }).OrderBy(s => s.Title.ToLowerInvariant(), StringComparer.Ordinal).ToList();
 
         // Loose videos keep the old place at the bottom, as the "episodes" of Other videos.
         if (other.Count > 0) shows.Add(new Show(EpisodeLabel.OtherGroup, EpisodeLabel.OtherGroup, other.Order(Natural).ToList(), [], []));
         return shows;
+    }
+
+    /// <summary>
+    /// Specials and films under the tab of the series whose folder they're in, and a folder below the show that
+    /// holds only films as a tab of its own. Anything else keeps section "" (the show's general Specials or Films).
+    /// A placed row's name loses its tab's name ("Faro stay night Heaven's Edge I" under "Faro Stay Night").
+    /// </summary>
+    private static List<Row> PlaceSides(Group g, List<Row> episodes, List<Row> side)
+    {
+        if (g.Shelf is not { } shelf) return side;
+        string? SubOf(Row r)
+        {
+            string dir = DirOf(r.Item.RelPath ?? "");
+            return dir.StartsWith(shelf + "/", StringComparison.Ordinal) ? dir[(shelf.Length + 1)..].Split('/')[0] : null;
+        }
+        // Which folder each series tab comes from, as the episodes name it.
+        var bySub = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var e in episodes)
+        {
+            if (e.Section.Length == 0 || SubOf(e) is not { } sub) continue;
+            bySub.TryAdd(sub, SeriesOf(e.Section) ?? e.Section);
+        }
+        var filmFolders = side.GroupBy(SubOf)
+            .Where(x => x.Key is { } sub && !bySub.ContainsKey(sub) && !SideDir.IsMatch(sub) && !SeasonDir.IsMatch(sub) && x.All(r => r.Kind == Kind.Film))
+            .Select(x => x.Key!).ToHashSet(StringComparer.Ordinal);
+        return side.Select(r =>
+        {
+            string? sub = SubOf(r);
+            string tab = sub == null ? "" : bySub.TryGetValue(sub, out var t) ? t : filmFolders.Contains(sub) ? SectionName(sub) : "";
+            return tab.Length == 0 ? r : r with { Section = tab, Title = TrimTab(r, tab) };
+        }).ToList();
+    }
+
+    private static string TrimTab(Row r, string tab)
+    {
+        string clean = CleanName(r.Item.Name);
+        string t = WithoutShow(clean, new[] { tab, tab.Split(" - ")[0] }.Distinct());
+        // The tab already says whose it is: "the Movie - Moonrise" and "S00E01 - Prologue" lose their lead-in.
+        string tidy = SideLeadIn.Replace(t, "");
+        if (tidy.Length > 0) t = tidy;
+        return t != clean && t.Length > 0 ? t : r.Title;
+    }
+
+    private static readonly Regex SideLeadIn = new(@"^(?:(?:the\s+)?(?:movie|film)|s[0-9]{1,2}e[0-9]{1,3})\s*[-:]\s*", RegexOptions.IgnoreCase);
+
+    /// <summary>
+    /// The tab a special or film is listed under: the last tab of its series, its own film tab, or "" for the
+    /// show's general Specials and Films. Both apps' show pages use this.
+    /// </summary>
+    public static string SideTab(Show show, Row row)
+    {
+        if (row.Section.Length == 0) return "";
+        return show.Episodes.Select(e => e.Section).Distinct().LastOrDefault(s => s == row.Section || SeriesOf(s) == row.Section) ?? row.Section;
     }
 
     /// <summary>Episodes under one show name: Home above season folders, Dir where they all sit, Shelf the show's folder.</summary>

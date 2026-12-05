@@ -138,8 +138,12 @@ public sealed class ProgressStore
     {
         lock (_lock)
         {
-            // Spec "Clock guard": land after the newest record seen for this key (forgets included).
-            if (MergeAll().TryGetValue(record.Key, out var seen) && record.Ts <= seen.Ts)
+            // Spec "Clock guard": land after the newest record seen for this key (forgets included). Shared choices
+            // (favourites, joins, artwork, removals) aren't in the merged episode view, so they're looked up raw.
+            var seen = KeyMap.IsMeta(record)
+                ? ProgressMerger.Merge(ReadAll().Where(r => r.Key == record.Key)).Values.FirstOrDefault()
+                : MergeAll().GetValueOrDefault(record.Key);
+            if (seen != null && record.Ts <= seen.Ts)
                 record = record with { Ts = seen.Ts.AddMilliseconds(1) };
             AppendRaw(record);
         }

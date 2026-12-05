@@ -11,10 +11,13 @@ class Library(val entries: List<Entry>) {
      * so a pick of the "Season 2" folder itself still carries its season.
      * [hash] is only filled in for files whose name wasn't an episode name under the old rules.
      */
-    data class Entry(val relPath: String, val uri: String, val size: Long, val hash: String? = null) {
+    /** [durMs]: the video's length, read once and only for videos without an episode number (films vs specials). */
+    data class Entry(val relPath: String, val uri: String, val size: Long, val hash: String? = null, val durMs: Long? = null) {
         val name: String get() = relPath.substringAfterLast('/')
         val nameNoExt: String get() = name.substringBeforeLast('.', name)
         val key: String? get() = EpisodeKeys.fromPath(relPath) ?: hash?.let(EpisodeKeys::fromHash)
+        /** No episode number in its name: the videos whose length tells a film from a special. */
+        val unnumbered: Boolean get() = key.let { it == null || EpisodeLabel.from(it, name).season < 0 }
         /** What the rules before name reader v2 made of it. */
         val legacyKey: String? get() = EpisodeKeys.legacyFromPath(relPath) ?: hash?.let(EpisodeKeys::fromHash)
     }

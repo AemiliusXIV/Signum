@@ -61,6 +61,19 @@ public sealed class StoreTests : IDisposable
     }
 
     [Fact]
+    public void ClockGuardCoversSharedChoices()
+    {
+        // The phone starred a show with its clock 5 minutes fast; this PC unstars it a minute later.
+        var store = new ProgressStore(_dir, "pc");
+        var t = DateTimeOffset.Parse("2026-12-01T20:00:00Z", System.Globalization.CultureInfo.InvariantCulture);
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(Path.Combine(_dir, "progress-phone.jsonl"), KeyMap.Favourite("northbound", true, "phone", t.AddMinutes(5)).ToJsonLine() + "\n");
+        store.Append(KeyMap.Favourite("northbound", false, "pc", t.AddMinutes(1)));
+
+        Assert.False(store.Favourites()["northbound"]);
+    }
+
+    [Fact]
     public void ShortVideosOnlyKeepWatched()
     {
         const long trailer = 90_000;

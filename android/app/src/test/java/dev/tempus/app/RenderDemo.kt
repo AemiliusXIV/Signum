@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -129,6 +130,7 @@ class RenderDemo {
             syncMode = AppPrefs.SyncMode.BUILTIN
             fetchArt = true; artWifiOnly = false; sortRecent = true
             favourites = setOf("Northbound")
+            lastShow = null // every shot starts on the list
         }
     }
 
@@ -148,6 +150,20 @@ class RenderDemo {
 
     @Test @Config(sdk = [35], qualifiers = "w400dp-h860dp-notnight-xxhdpi")
     fun phoneLight() = shoot("light")
+
+    /** A series tab with its own film and special under headings (tall, so they're in view). */
+    @Test @Config(sdk = [35], qualifiers = "w400dp-h1500dp-night-xxhdpi")
+    fun phoneFilms() {
+        seed()
+        ActivityScenario.launch(MainActivity::class.java).use {
+            rule.mainClock.advanceTimeBy(2_000)
+            rule.onAllNodesWithContentDescription("Paper Moons", substring = true).onFirst().performClick()
+            rule.mainClock.advanceTimeBy(1_000)
+            rule.onAllNodesWithText("Paper Moons  ✓").onFirst().performClick()
+            rule.mainClock.advanceTimeBy(1_000)
+            save("phone-films")
+        }
+    }
 
     @Test @Config(sdk = [35], qualifiers = "w1280dp-h800dp-night-xhdpi")
     fun tablet() {

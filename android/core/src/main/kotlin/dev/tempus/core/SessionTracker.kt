@@ -84,7 +84,7 @@ class SessionTracker(
         data class WrongVideo(val label: String) : Action
     }
 
-    private class Item(val identity: String, val id: Resolved, val label: String, val wasWatched: Boolean) {
+    private class Item(var identity: String, val title: String, val id: Resolved, val label: String, val wasWatched: Boolean) {
         val key get() = id.key
         var wroteWatched = wasWatched
         var lastPos = 0L
@@ -117,6 +117,9 @@ class SessionTracker(
 
     private var current: Item? = null
     private var ignoredIdentity: String? = null
+    /** The episode VLC last let go of, and when: if it comes back soon, it's the same session. */
+    private var parked: Item? = null
+    private var parkedAtMs = 0L
 
     /**
      * What this tracker wrote, per key. A write only reaches the file after [onSnapshot] returns,
@@ -168,12 +171,29 @@ class SessionTracker(
         val out = mutableListOf<Action>()
 
         if (s == null) {
-            // Session gone (stopped, PiP closed): the last polled position is the final one.
-            current?.let { out += Action.Log("VLC closed ${it.label} at ${it.lastPos / 1000}s") }
-            flush(out)
+            // Session gone (stopped, PiP closed, or only the screen locking): the last polled position is the
+            // final one for now. Kept a while in case the same episode comes back.
+            current?.let {
+                out += Action.Log("VLC let go of ${it.label} at ${it.lastPos / 1000}s")
+                flush(out)
+                parked = it
+                parkedAtMs = clockMs()
+            }
             current = null
             ignoredIdentity = null
             return out
+        }
+
+        // The same episode back after VLC let go of it (screen locked and unlocked), or under a new id: the
+        // same session carrying on, not a new open. Opening it again would resume, restart a finished episode
+        // or undo a skip, all of it unasked.
+        val back = current?.takeIf { it.identity != s.identity && it.title == s.title }
+            ?: parked?.takeIf { current == null && it.title == s.title && clockMs() - parkedAtMs <= PARK_MS }
+        parked = null
+        if (back != null) {
+            if (back !== current) out += Action.Log("VLC is back on ${back.label} at ${s.posMs / 1000}s: carrying on")
+            back.identity = s.identity
+            current = back
         }
 
         if (current?.identity != s.identity) {
@@ -219,7 +239,7 @@ class SessionTracker(
 
         // A "forget" newer than this tracker's own last write wins: the episode starts from nothing.
         val state = listOfNotNull(lookup(key), written[key]).maxByOrNull { it.ts }?.takeUnless { it.forgotten }
-        val item = Item(s.identity, id, label, state?.watched ?: false).apply {
+        val item = Item(s.identity, s.title, id, label, state?.watched ?: false).apply {
             lastPos = s.posMs
             lastDur = s.durMs
             wasPlaying = s.playing
@@ -296,10 +316,10 @@ class SessionTracker(
 
         val target = cur.resumeTarget
         if (target != null && now >= cur.guardUntilMs) cur.resumeTarget = null
-        // Restarting a finished episode: VLC's own jump lands where VLC here stopped last (or near the
-        // end, where finished episodes stop). A skip anywhere else in those seconds is the user's.
-        if (target == 0L && cur.resumeTarget != null && kotlin.math.abs(s.posMs - cur.lastPos) > JUMP_THRESHOLD_MS &&
-            !WatchRules.nearEnd(s.posMs, cur.lastDur, cur.watchedAt) &&
+        // VLC's own late jump lands where VLC here stopped last or opened (or, after restarting a finished
+        // episode, near the end, where finished episodes stop). A skip anywhere else in those seconds is the user's.
+        if (cur.resumeTarget != null && kotlin.math.abs(s.posMs - cur.lastPos) > JUMP_THRESHOLD_MS &&
+            !(target == 0L && WatchRules.nearEnd(s.posMs, cur.lastDur, cur.watchedAt)) &&
             cur.vlcMemory.none { kotlin.math.abs(s.posMs - it) <= VLC_MEMORY_TOLERANCE_MS }
         ) cur.resumeTarget = null
         if (target != null && cur.resumeTarget != null && now < cur.guardUntilMs &&
@@ -377,6 +397,10 @@ class SessionTracker(
         cur.lastWriteMs = clockMs()
         if (cur.lastPos == cur.lastWrittenPos) return
 
+        // Marked watched (or not) in Signum while this plays, or on another device: newer than our own last
+        // save, so that mark is where this one starts from.
+        val mine = written[cur.key]
+        lookup(cur.key)?.takeIf { !it.forgotten && (mine == null || it.ts > mine.ts) }?.let { cur.wroteWatched = it.watched }
         // Watched once in this session stays watched: skipping back over the credits doesn't unwatch it.
         val watched = WatchRules.watchedAfter(cur.lastPos, cur.lastDur, cur.wroteWatched, cur.watchedAt)
         if (!WatchRules.worthWriting(cur.lastPos, watched, cur.wroteWatched, cur.lastDur)) return
@@ -396,6 +420,8 @@ class SessionTracker(
         const val SEEK_SETTLE_MS = 3_000L
         const val JUMP_THRESHOLD_MS = 15_000L
         const val RESUME_TOLERANCE_MS = 10_000L
+        /** How long an episode VLC let go of counts as the same session if it comes back. */
+        const val PARK_MS = 30 * 60_000L
         const val RESUME_GUARD_MS = 10_000L
         const val LATE_ARRIVAL_MS = 30_000L
         /** VLC saves its spot when it stops; ours is saved every 30 s, so they can be this far apart. */

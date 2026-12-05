@@ -20,10 +20,14 @@ public sealed class ShelfTests
 
     private static List<Shelf.Show> Arranged()
     {
+        // Lengths in minutes, only for the videos a test needs them for (films vs specials).
+        var minutes = Fixture.TryGetProperty("durations", out var d)
+            ? d.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32() * 60_000L) : [];
         var items = Fixture.GetProperty("paths").EnumerateArray().Select(p => p.GetString()!)
             .Select(p => new VideoFile(p, p, 1000, null))
             .Select(f => (File: f, Key: f.Key ?? EpisodeKeys.FromHash(Guid.NewGuid().ToString("N")[..16])))
-            .Select(x => new Shelf.Item(x.Key, EpisodeLabel.From(x.Key, x.File.Name), x.File.RelPath))
+            .Select(x => new Shelf.Item(x.Key, EpisodeLabel.From(x.Key, x.File.Name), x.File.RelPath,
+                DurationMs: minutes.TryGetValue(x.File.RelPath, out var m) ? m : null))
             .GroupBy(i => i.Key).Select(g => g.First()).ToList();
         return Shelf.Arrange(items);
     }
@@ -44,8 +48,32 @@ public sealed class ShelfTests
         var s = shows.FirstOrDefault(x => x.Title == title)
                 ?? throw new Xunit.Sdk.XunitException($"no show {title}; have {string.Join(", ", shows.Select(x => x.Title))}");
         Assert.Equal(want.GetProperty("sections").EnumerateArray().Select(x => x.GetString()), s.Episodes.Select(e => e.Section).Distinct().Where(x => x.Length > 0));
-        Assert.Equal(want.GetProperty("specials").GetInt32(), s.Specials.Count);
+        string sides = string.Join(", ", s.Specials.Select(r => $"{r.Kind}:{r.Title}@{r.Section}"));
+        Assert.True(want.GetProperty("specials").GetInt32() == s.Specials.Count(r => r.Kind == Shelf.Kind.Special), "specials " + sides);
+        int films = want.TryGetProperty("films", out var f) ? f.GetInt32() : 0;
+        Assert.True(films == s.Specials.Count(r => r.Kind == Shelf.Kind.Film), "films " + sides);
         Assert.Equal(want.GetProperty("extras").GetInt32(), s.Extras.Count);
+    }
+
+    public static TheoryData<string, string> Sides()
+    {
+        var d = new TheoryData<string, string>();
+        if (Fixture.TryGetProperty("sides", out var list))
+            foreach (var x in list.EnumerateArray()) d.Add(x.GetProperty("show").GetString()!, x.GetProperty("title").GetString()!);
+        return d;
+    }
+
+    [Theory]
+    [MemberData(nameof(Sides))]
+    public void SpecialsAndFilmsSitUnderTheirTab(string show, string title)
+    {
+        var want = Fixture.GetProperty("sides").EnumerateArray()
+            .First(x => x.GetProperty("show").GetString() == show && x.GetProperty("title").GetString() == title);
+        var s = Arranged().First(x => x.Title == show);
+        var row = s.Specials.FirstOrDefault(r => r.Title == title)
+                  ?? throw new Xunit.Sdk.XunitException($"no {title} in {string.Join(", ", s.Specials.Select(r => r.Title))}");
+        Assert.Equal(want.GetProperty("kind").GetString(), row.Kind.ToString().ToLowerInvariant());
+        Assert.Equal(want.GetProperty("tab").GetString(), Shelf.SideTab(s, row));
     }
 
     [Fact]
@@ -93,6 +121,22 @@ public sealed class ShelfTests
         var s = Assert.Single(Shelf.Arrange(items));
         Assert.Equal("47", s.Title);
         Assert.Equal(3, s.Episodes.Count);
+    }
+
+    [Fact]
+    public void MovingAVideoChangesWhatItIs()
+    {
+        var items = new List<Shelf.Item>
+        {
+            new("show:northbound|s01e01", EpisodeLabel.From("show:northbound|s01e01", null), "Videos/Northbound/Northbound - S01E01.mkv"),
+            new("file:00000000000000a1", EpisodeLabel.From("file:00000000000000a1", "Northbound - Lantern Night.mkv"), "Videos/Northbound/Specials/Northbound - Lantern Night.mkv"),
+        };
+        Assert.Equal(Shelf.Kind.Special, Assert.Single(Assert.Single(Shelf.Arrange(items)).Specials).Kind);
+        var moved = new Dictionary<string, Shelf.Placement> { ["Videos/Northbound/Specials/Northbound - Lantern Night.mkv"] = new("Northbound", Shelf.Kind.Film) };
+        var s = Assert.Single(Shelf.Arrange(items, moved));
+        Assert.Equal(Shelf.Kind.Film, Assert.Single(s.Specials).Kind);
+        moved["Videos/Northbound/Specials/Northbound - Lantern Night.mkv"] = new("Northbound", Shelf.Kind.Extra);
+        Assert.Single(Assert.Single(Shelf.Arrange(items, moved)).Extras);
     }
 
     [Theory]

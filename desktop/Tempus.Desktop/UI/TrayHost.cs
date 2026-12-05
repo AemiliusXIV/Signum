@@ -540,6 +540,14 @@ public sealed partial class TrayHost : IDisposable
         catch (Exception ex) { Log.Line($"[settings] save failed: {ex.Message}"); }
     }
 
+    /// <summary>"Move to Films / Specials / Extras": kept per file on this PC, like the phone's choice.</summary>
+    public void Place(IEnumerable<string> relPaths, string show, Tempus.Core.Shelf.Kind kind)
+    {
+        foreach (string rel in relPaths) _settings.Placements[rel] = new Tempus.Core.Shelf.Placement(show, kind);
+        try { _settings.Save(); }
+        catch (Exception ex) { Log.Line($"[settings] save failed: {ex.Message}"); }
+    }
+
     public void RememberSort(bool recent)
     {
         _settings.SortRecent = recent;

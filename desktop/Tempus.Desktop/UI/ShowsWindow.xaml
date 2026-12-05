@@ -243,10 +243,33 @@
                         <MenuItem x:Name="MarkWatched" Header="Mark as watched" />
                         <MenuItem x:Name="MarkUpTo" Header="Mark watched up to here" />
                         <MenuItem x:Name="MarkUnwatched" Header="Mark as not watched" />
+                        <Separator x:Name="MoveSeparator" />
+                        <MenuItem x:Name="MoveFilms" Header="Move to Films" />
+                        <MenuItem x:Name="MoveSpecials" Header="Move to Specials" />
+                        <MenuItem x:Name="MoveExtras" Header="Move to Extras" />
                         <Separator />
                         <MenuItem x:Name="ForgetEpisodes" Header="Forget…" />
                     </ContextMenu>
                 </ListView.ContextMenu>
+                <ListView.GroupStyle>
+                    <GroupStyle>
+                        <GroupStyle.HeaderTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Name}" Margin="8,14,0,4">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Section}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Name}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </DataTemplate>
+                        </GroupStyle.HeaderTemplate>
+                    </GroupStyle>
+                </ListView.GroupStyle>
                 <ListView.View>
                     <GridView x:Name="EpisodeColumns">
                         <GridViewColumn x:Name="EpisodeColumn" Header="Episode" Width="190">

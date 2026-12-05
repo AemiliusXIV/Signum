@@ -12,7 +12,6 @@
     "Media/Anime/Faro/(2019) Faro Grand Voyage - Absolute Silent Front Meridia/Season 1/FGV - Meridia - S01E01 - Absolute Silent Front Meridia.mkv",
     "Media/Anime/Faro/(2019) Faro Grand Voyage - Absolute Silent Front Meridia/Season 1/FGV - Meridia - S01E02 - Old Harbor.mkv",
     "Media/Anime/Faro/(2019) Faro Grand Voyage - Absolute Silent Front Meridia/Other/FGV - Meridia - NCED - Yoru no Uta.mkv",
-
     "Media/Anime/High School QxR/Season 1/High School QxR S1 - 01.mkv",
     "Media/Anime/High School QxR/Season 1/High School QxR S1 - 02.mkv",
     "Media/Anime/High School QxR/Season 1/High School QxR S1 - OVA 1.mkv",
@@ -20,7 +19,6 @@
     "Media/Anime/High School QxR/Season 2/High School QxR S2 - NCED 1.mkv",
     "Media/Anime/High School QxR/Season 4/High School QxR S4 - 01.mkv",
     "Media/Anime/High School QxR/Season 4/next up High School QxR S4 - 12.mkv",
-
     "Media/Anime/Strike the Tide/Strike the Tide I/Strike the Tide - 01.mkv",
     "Media/Anime/Strike the Tide/Strike the Tide I/Strike the Tide - 02.mkv",
     "Media/Anime/Strike the Tide/Strike the Tide II/Strike the Tide II - 01.mkv",
@@ -28,7 +26,6 @@
     "Media/Anime/Strike the Tide/Strike the Tide OVA/Strike the Tide OVA - 01.mkv",
     "Media/Anime/Strike the Tide/NC/[Reel Time] Strike the Tide II/ED Episode 08.mkv",
     "Media/Anime/Strike the Tide/NC/[Reel Time] Strike the Tide/ED 01.mkv",
-
     "Media/Anime/The Seven Quiet Bells/Season 1/The Seven Quiet Bells - 01.mkv",
     "Media/Anime/The Seven Quiet Bells/Season 1/The Seven Quiet Bells - 02.mkv",
     "Media/Anime/The Seven Quiet Bells/Season 2 - Return of the Lanterns/The Seven Quiet Bells - Return of the Lanterns - 01.mkv",
@@ -37,58 +34,57 @@
     "Media/Anime/The Seven Quiet Bells/Nanatsu no Kane OAD/Nanatsu no Kane OAD - 01.mkv",
     "Media/Anime/The Seven Quiet Bells/Non-Credit Openings & Endings/Season 1/ED 01.mkv",
     "Media/Anime/The Seven Quiet Bells/Movies/The Seven Quiet Bells Movie 01 - Bells Over the Sea.mkv",
-
     "Media/Anime/47/Season 1 Part 1/S01E01-Lookout.mkv",
     "Media/Anime/47/Season 1 Part 1/S01E02-Vanguard.mkv",
     "Media/Anime/47/Season 1 Part 2/S01E12-Welcome.mkv",
-
     "Media/Anime/Driftmoor/Season 1 - The Animation/S01E01-Welcome to Dusk Hill School.mkv",
     "Media/Anime/Driftmoor/Driftmoor 3 - Frost Arc/S01E01-Third Time Lucky.mkv",
     "Media/Anime/Driftmoor/Driftmoor 3 - Dusk Arc/S01E01-Hello Again, Hilltop High School.mkv",
-
     "Media/Anime/Pennant 5/Pennant 5 The Animation - 01 - Masks Off.mkv",
     "Media/Anime/Pennant 5/Pennant 5 The Animation - 02 - Opening Move.mkv",
     "Media/Anime/Pennant 5/Menu/Pennant 5 The Animation Menu - 01.mkv",
     "Media/Anime/Pennant 5/Openings & Endings/Pennant 5 The Animation ED - 01.mkv",
     "Media/Anime/Pennant 5/Promotional Videos/Pennant 5 The Animation PV - 01.mkv",
     "Media/Anime/Pennant 5/Pennant 5 the Animation - BD Specials/Pennant 5 The Animation Special - 01.mkv",
-
     "Media/Anime/Code Lantern - Kaze no Rowan/Season 1/Code Lantern - S01E01.mkv",
     "Media/Anime/Code Lantern - Kaze no Rowan/Season 2/Code Lantern - S02E01.mkv",
     "Media/Anime/Code Lantern - Kaze no Rowan/OVAs/Code Lantern OVA04 - Rin The Wanderer - 01.mkv",
     "Media/Anime/Code Lantern - Kaze no Rowan/Openings & Endings/Code Lantern - S01 NCED 01.mkv",
-
     "Media/Anime/Aoi no Kagi/Season 1/Aoi No Kagi - E01.mkv",
     "Media/Anime/Aoi no Kagi/Harbor Ghost King Arc/Aoi No Kagi - Harbor Ghost King Arc - 01.mkv",
     "Media/Anime/Aoi no Kagi/Harbor Ghost King Arc OVA/Aoi No Kagi - Harbor Ghost King Arc - OVA1.mkv",
     "Media/Anime/Aoi no Kagi/Movie/Blue Key - The Movie (2012).mkv",
-
     "Media/Anime/Overseer/Overseer Season 1/Overseer - S01E01.mkv",
     "Media/Anime/Overseer/Overseer Season 2/Overseer - S02E01.mkv",
     "Media/Anime/Overseer/Overseer Movies/Overseer - Movie 1.mkv",
-
     "Media/Anime/The Anchor War/Season 1/Gakuen Machi Anchor - S01E01.mkv",
     "Media/Anime/The Anchor War/Season 2/Gakuen Machi Anchor - S02E01.mkv",
     "Media/Anime/The Anchor War/Extras/Gakuen Machi Anchor - NCED01.mkv",
-
     "Media/Anime/Hushfield/Hushfield - 01.mkv",
     "Media/Series/Top Lane/Top Lane - S11E06.mkv",
     "Media/Movies/Silent River (2014).mp4"
   ],
+  "durations": { "Media/Anime/Faro/(2017) Faro Stay Night - Heaven's Edge/Faro stay night Heaven's Edge I. First Bloom (2017).mkv": 120 },
   "shows": [
-    { "title": "Faro", "sections": ["Faro Zero", "Faro Stay Night - Unending Glass Towers", "Faro Grand Voyage - Absolute Silent Front Meridia"], "specials": 2, "extras": 3 },
-    { "title": "High School QxR", "sections": ["Season 1", "Season 2", "Season 4"], "specials": 1, "extras": 2 },
-    { "title": "Strike the Tide", "sections": ["Strike the Tide I", "Strike the Tide II", "Strike the Tide IV"], "specials": 1, "extras": 2 },
-    { "title": "The Seven Quiet Bells", "sections": ["Season 1", "Season 2 - Return of the Lanterns", "Season 3 - Imperial Rise of the Tides", "Nanatsu no Kane - Seisen no Hoshi"], "specials": 2, "extras": 1 },
-    { "title": "47", "sections": ["Season 1 Part 1", "Season 1 Part 2"], "specials": 0, "extras": 0 },
-    { "title": "Driftmoor", "sections": ["Season 1 - The Animation", "Driftmoor 3 - Dusk Arc", "Driftmoor 3 - Frost Arc"], "specials": 0, "extras": 0 },
-    { "title": "Pennant 5 The Animation", "sections": [], "specials": 1, "extras": 3 },
-    { "title": "Code Lantern", "sections": ["Season 1", "Season 2"], "specials": 1, "extras": 1 },
-    { "title": "Aoi no Kagi", "sections": ["Season 1", "Harbor Ghost King Arc"], "specials": 2, "extras": 0 },
-    { "title": "Overseer", "sections": ["Season 1", "Season 2"], "specials": 1, "extras": 0 },
-    { "title": "Gakuen Machi Anchor", "sections": ["Season 1", "Season 2"], "specials": 0, "extras": 1 },
-    { "title": "Hushfield", "sections": [], "specials": 0, "extras": 0 },
-    { "title": "Top Lane", "sections": [], "specials": 0, "extras": 0 }
+    {"title": "Faro", "sections": ["Faro Zero", "Faro Stay Night - Unending Glass Towers", "Faro Grand Voyage - Absolute Silent Front Meridia"], "specials": 1, "films": 1, "extras": 3},
+    {"title": "High School QxR", "sections": ["Season 1", "Season 2", "Season 4"], "specials": 1, "extras": 2},
+    {"title": "Strike the Tide", "sections": ["Strike the Tide I", "Strike the Tide II", "Strike the Tide IV"], "specials": 1, "extras": 2},
+    {"title": "The Seven Quiet Bells", "sections": ["Season 1", "Season 2 - Return of the Lanterns", "Season 3 - Imperial Rise of the Tides", "Nanatsu no Kane - Seisen no Hoshi"], "specials": 1, "films": 1, "extras": 1},
+    {"title": "47", "sections": ["Season 1 Part 1", "Season 1 Part 2"], "specials": 0, "extras": 0},
+    {"title": "Driftmoor", "sections": ["Season 1 - The Animation", "Driftmoor 3 - Dusk Arc", "Driftmoor 3 - Frost Arc"], "specials": 0, "extras": 0},
+    {"title": "Pennant 5 The Animation", "sections": [], "specials": 1, "extras": 3},
+    {"title": "Code Lantern", "sections": ["Season 1", "Season 2"], "specials": 1, "extras": 1},
+    {"title": "Aoi no Kagi", "sections": ["Season 1", "Harbor Ghost King Arc"], "specials": 1, "films": 1, "extras": 0},
+    {"title": "Overseer", "sections": ["Season 1", "Season 2"], "specials": 0, "films": 1, "extras": 0},
+    {"title": "Gakuen Machi Anchor", "sections": ["Season 1", "Season 2"], "specials": 0, "extras": 1},
+    {"title": "Hushfield", "sections": [], "specials": 0, "extras": 0},
+    {"title": "Top Lane", "sections": [], "specials": 0, "extras": 0}
+  ],
+  "sides": [
+    {"show": "Faro", "title": "Heaven's Edge I. First Bloom", "kind": "film", "tab": "Faro Stay Night - Heaven's Edge"},
+    {"show": "Faro", "title": "Prologue", "kind": "special", "tab": "Faro Stay Night - Unending Glass Towers"},
+    {"show": "High School QxR", "title": "S1 - OVA 1", "kind": "special", "tab": "Season 1"},
+    {"show": "Aoi no Kagi", "title": "Blue Key - The Movie", "kind": "film", "tab": ""}
   ],
   "other": 1
 }

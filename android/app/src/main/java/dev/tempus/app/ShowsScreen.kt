@@ -168,12 +168,12 @@ fun ShowsScreen(context: Context, tick: Int, onOpenSetup: () -> Unit, favourites
     if (all != null && all.isNotEmpty() && width >= 840.dp) {
         Row(Modifier.fillMaxSize()) {
             Box(Modifier.width(400.dp).fillMaxHeight()) {
-                ShowList(all, scanning, ::rescan, onOpen = { openShow = it.title }, onPlay = { play(context, it) }, favouritesOnly = favouritesOnly)
+                ShowList(all, scanning, ::rescan, onOpen = { openShow = showId(all, it) }, onPlay = { play(context, it) }, favouritesOnly = favouritesOnly)
             }
             Box(Modifier.width(1.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outlineVariant))
-            val show = all.firstOrNull { it.title == openShow }
-            Crossfade(show?.title, Modifier.weight(1f), animationSpec = tween(200), label = "detail") { t ->
-                val s = all.firstOrNull { it.title == t }
+            val show = findShow(all, openShow)
+            Crossfade(show?.let { showId(all, it) }, Modifier.weight(1f), animationSpec = tween(200), label = "detail") { t ->
+                val s = findShow(all, t)
                 if (s == null) {
                     Column(Modifier.fillMaxSize().padding(48.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("Pick a show", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -208,12 +208,12 @@ fun ShowsScreen(context: Context, tick: Int, onOpenSetup: () -> Unit, favourites
 
             // 600 dp and up: two columns of cards.
             open == null -> ShowList(
-                all, scanning, ::rescan, onOpen = { openShow = it.title }, onPlay = { play(context, it) },
+                all, scanning, ::rescan, onOpen = { openShow = showId(all, it) }, onPlay = { play(context, it) },
                 favouritesOnly = favouritesOnly, columns = if (width >= 600.dp) 2 else 1,
             )
 
             else -> {
-                val show = all.firstOrNull { it.title == open }
+                val show = findShow(all, open)
                 if (show == null) {
                     // The remembered show is gone (renamed, folder removed): back to the list.
                     LaunchedEffect(open) { openShow = null }
@@ -272,8 +272,7 @@ fun ShowsScreen(context: Context, tick: Int, onOpenSetup: () -> Unit, favourites
                         menuFor = null
                     }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Belongs to…") }
                 }
-                if (row.kind == Shelf.Kind.SPECIAL || row.kind == Shelf.Kind.EXTRA) {
-                    val to = if (row.kind == Shelf.Kind.SPECIAL) Shelf.Kind.EXTRA else Shelf.Kind.SPECIAL
+                if (row.kind == Shelf.Kind.SPECIAL || row.kind == Shelf.Kind.FILM || row.kind == Shelf.Kind.EXTRA) for (to in listOf(Shelf.Kind.FILM, Shelf.Kind.SPECIAL, Shelf.Kind.EXTRA).filter { it != row.kind }) {
                     OutlinedButton(shape = MaterialTheme.shapes.small, onClick = {
                         val current = prefs.placements[row.entry.relPath]
                         val show = current?.show ?: shows?.firstOrNull { s -> s.all.any { it.key == row.key } }?.title?.substringBefore(" · ")
@@ -281,7 +280,7 @@ fun ShowsScreen(context: Context, tick: Int, onOpenSetup: () -> Unit, favourites
                         menuFor = null
                         reload++
                     }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text(if (to == Shelf.Kind.EXTRA) "Move to Extras" else "Move to Specials")
+                        Text(when (to) { Shelf.Kind.FILM -> "Move to Films"; Shelf.Kind.EXTRA -> "Move to Extras"; else -> "Move to Specials" })
                     }
                 }
                 if (row.state != null) {
@@ -311,14 +310,9 @@ fun ShowsScreen(context: Context, tick: Int, onOpenSetup: () -> Unit, favourites
             }
         }
         val part = showMenuTab
-        val partRows = when (part) {
-            null -> emptyList()
-            "Specials" -> show.specials
-            "Extras" -> show.extras
-            else -> show.episodes.filter { it.section.ifEmpty { "Episodes" } == part }
-        }
+        val partRows = part?.let { ShowTabs(show, sectioned = show.episodes.map { it.section }.distinct().size > 1).rowsOf(it) }.orEmpty()
         // "Faro Zero · Season 1" names itself; "Specials" or "Season 2" needs the show in front.
-        val partName = part?.let { if (it in setOf("Specials", "Extras", "Episodes") || it.startsWith("Season")) "$name, $it" else it }
+        val partName = part?.let { if (it in setOf("Specials", "Films", "Extras", "Episodes") || it.startsWith("Season")) "$name, $it" else it }
         ModalBottomSheet(onDismissRequest = { showMenuFor = null }, containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
             Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(name, style = MaterialTheme.typography.titleMedium)
@@ -828,21 +822,13 @@ internal fun EpisodeList(
     // Where each season, series, Specials and Extras starts in the list, for the jump chips.
     val sectioned = !oneList && show.episodes.map { it.section }.distinct().size > 1
     // Each season or series, then Specials and Extras, one at a time like on the PC. Opens on what's next.
-    val tabs = buildList {
-        if (sectioned) addAll(show.episodes.map { it.section.ifEmpty { "Episodes" } }.distinct())
-        else if (show.episodes.isNotEmpty() && (show.specials.isNotEmpty() || show.extras.isNotEmpty())) add("Episodes")
-        if (show.specials.isNotEmpty()) add("Specials")
-        if (show.extras.isNotEmpty()) add("Extras")
-    }
+    val showTabs = remember(show, sectioned) { ShowTabs(show, sectioned) }
+    val tabs = showTabs.tabs
     val tabbed = !oneList && tabs.size > 1
-    val startTab = next?.section?.ifEmpty { "Episodes" }?.takeIf { it in tabs } ?: tabs.firstOrNull()
+    val startTab = next?.let { showTabs.episodeTab(it.section) }?.takeIf { it in tabs } ?: tabs.firstOrNull()
     var tab by rememberSaveable(show.title) { mutableStateOf(startTab) }
     if (tab !in tabs) tab = startTab
-    fun rowsOf(t: String?) = when (t) {
-        "Specials" -> show.specials
-        "Extras" -> show.extras
-        else -> show.episodes.filter { it.section.ifEmpty { "Episodes" } == t }
-    }
+    fun rowsOf(t: String?) = t?.let(showTabs::rowsOf).orEmpty()
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -890,7 +876,7 @@ internal fun EpisodeList(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         items(tabs) { label ->
-                            val rows = rowsOf(label)
+                            val rows = rowsOf(label).let { all -> all.filter { it.kind == Shelf.Kind.EPISODE || it.kind == Shelf.Kind.OTHER }.ifEmpty { all } }
                             val done = rows.count { it.watched }
                             androidx.compose.material3.FilterChip(
                                 selected = tab == label,
@@ -909,8 +895,16 @@ internal fun EpisodeList(
         }
         if (tabbed) {
             val rows = rowsOf(tab)
-            items(rows, key = { it.key }) { row ->
-                EpisodeItem(row, show, row.key == next?.key, calm, hideUnwatched && tab != "Extras", onPlay, onMenu)
+            // A series with its own films or specials: those come under headings below its episodes.
+            val headed = rows.map(::headingOf).distinct().size > 1
+            var lastHeading = ""
+            for (row in rows) {
+                val h = headingOf(row)
+                if (headed && h != lastHeading) {
+                    lastHeading = h
+                    if (h.isNotEmpty()) item(key = "h:$h") { Header(h) }
+                }
+                item(key = row.key) { EpisodeItem(row, show, row.key == next?.key, calm, hideUnwatched && tab != "Extras", onPlay, onMenu) }
             }
             return@LazyColumn
         }
@@ -1099,7 +1093,9 @@ private fun play(context: Context, row: Library.EpisodeRow) {
         setDataAndType(Uri.parse(row.entry.uri), "video/*")
         putExtra("title", row.entry.name)
         // Start in the right place straight away, so there's no visible double jump.
-        if (prefs.resumeMode == dev.tempus.core.SessionTracker.ResumeMode.JUMP && WatchRules.shouldResume(row.state)) {
+        // Another cut of it (a length 10% off the saved one): no jump here, the tracker asks first.
+        if (prefs.resumeMode == dev.tempus.core.SessionTracker.ResumeMode.JUMP && WatchRules.shouldResume(row.state) &&
+            !WatchRules.differentCut(row.state!!.dur, row.entry.durMs?.takeIf { it > 0 } ?: LibraryStore.length(context, Uri.parse(row.entry.uri)) ?: 0L)) {
             putExtra("position", (row.state!!.pos - prefs.rewindSeconds * 1000L).coerceAtLeast(0))
         }
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -1392,4 +1388,58 @@ internal fun ArtworkDialog(show: String, onClose: () -> Unit) {
         },
         confirmButton = { TextButton(onClick = onClose) { Text("Done") } },
     )
+}
+
+/** Which show this is in [all]: its title, plus "#2", "#3"... when shows above it have the same title. */
+private fun showId(all: List<Library.Show>, show: Library.Show): String {
+    val i = all.indexOfFirst { it == show }
+    if (i < 0) return show.title
+    val n = all.take(i).count { it.title == show.title }
+    return if (n == 0) show.title else "${show.title}#${n + 1}"
+}
+
+/** The show [showId] named, or the first with that title (a remembered id from before a rescan). */
+private fun findShow(all: List<Library.Show>, id: String?): Library.Show? {
+    if (id == null) return null
+    all.firstOrNull { it.title == id }?.let { return it }
+    val m = Regex("""^(.*)#([0-9]+)$""").matchEntire(id) ?: return null
+    return all.filter { it.title == m.groupValues[1] }.getOrNull(m.groupValues[2].toInt() - 1)
+        ?: all.firstOrNull { it.title == m.groupValues[1] }
+}
+
+private fun headingOf(row: Library.EpisodeRow) = when (row.kind) {
+    Shelf.Kind.FILM -> "Films"
+    Shelf.Kind.SPECIAL -> "Specials"
+    else -> ""
+}
+
+/**
+ * A show page's tabs, like the PC's chips: each season or series with its own films and specials below its
+ * episodes, a tab per folder of only films, then the other specials and films, then Extras.
+ */
+internal class ShowTabs(private val show: Library.Show, private val sectioned: Boolean) {
+    private val sections = show.episodes.map { it.section }.distinct()
+    fun episodeTab(section: String) = if (sectioned) section.ifEmpty { "Episodes" } else "Episodes"
+    private val sideTabs = show.specials.associate { row ->
+        val t = Shelf.sideTab(show, row)
+        row.key to when {
+            t.isEmpty() -> ""
+            t in sections -> episodeTab(t)
+            else -> t
+        }
+    }
+    private val general = show.specials.filter { sideTabs[it.key].isNullOrEmpty() }
+    private val generalName = if (general.isNotEmpty() && general.all { it.kind == Shelf.Kind.FILM }) "Films" else "Specials"
+    val tabs: List<String> = buildList {
+        if (sectioned) addAll(sections.map(::episodeTab))
+        else if (show.episodes.isNotEmpty() && (show.specials.isNotEmpty() || show.extras.isNotEmpty())) add("Episodes")
+        addAll(sideTabs.values.filter { it.isNotEmpty() && it !in this }.distinct())
+        if (general.isNotEmpty()) add(generalName)
+        if (show.extras.isNotEmpty()) add("Extras")
+    }
+    fun rowsOf(tab: String): List<Library.EpisodeRow> = when {
+        tab == "Extras" -> show.extras
+        tab == generalName && general.isNotEmpty() -> general
+        else -> show.episodes.filter { episodeTab(it.section) == tab } + show.specials.filter { sideTabs[it.key] == tab }
+    }
 }

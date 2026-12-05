@@ -73,7 +73,7 @@ class SyncFolder(context: Context, private val tree: Uri) : ProgressFolder {
 
     override fun append(given: ProgressRecord) {
         val files = progressFiles()
-        val seen = Progress.mergeFiles(files.map { it.name to read(it.uri) }, includeForgotten = true, moves = LibraryStore.moves)[given.key]
+        val seen = Progress.seenFor(files.map { it.name to read(it.uri) }, given, LibraryStore.moves)
         val record = Progress.stampedAfter(given, seen)
         val name = Progress.fileNameFor(record.device)
         val existing = list().firstOrNull { it.name == name }

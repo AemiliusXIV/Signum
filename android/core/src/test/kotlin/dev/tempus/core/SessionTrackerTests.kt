@@ -68,8 +68,10 @@ class SessionTrackerTests {
 
     @Test
     fun lateVlcResumeIsUndoneOnce() {
-        // Opened from the Shows tab: VLC starts at our position, then applies its own memory.
+        // Opened from the Shows tab: VLC starts at our position, then applies its own memory: where this
+        // device last stopped, which is in this device's own history.
         remote(380_000)
+        own = ProgressRecord(key, 1_008_000, dur, false, Instant.ofEpochMilli(1_500_000_000_000), "phone-a")
         assertTrue(at(0, snap(381_000)).none { it is Action.Seek })
         assertTrue(writes(at(2_000, snap(383_000))).isEmpty())
         val fix = at(4_000, snap(1_008_000))
@@ -383,6 +385,60 @@ class SessionTrackerTests {
         synced[key] = ProgressRecord.forget(key, "phone-a", Instant.ofEpochMilli(1_700_000_000_000 + 140_000))
         val reopened = at(150_000, snap(5_000, id = "724"))
         assertFalse(reopened.any { it is Action.Seek }, "nothing to resume after a forget")
+    }
+
+    @Test
+    fun markingThePlayingEpisodeWatchedSticks() {
+        at(0, snap(600_000))
+        assertTrue(writes(at(40_000, snap(640_000, playing = false))).none { it.watched })
+        // "Mark as watched" in Signum while VLC still has it open.
+        synced[key] = ProgressRecord(key, 640_000, dur, true, Instant.ofEpochMilli(1_700_000_000_000 + 50_000), "phone-a")
+        at(60_000, snap(640_000))
+        val next = writes(at(100_000, snap(680_000, playing = false)))
+        assertTrue(next.isNotEmpty() && next.all { it.watched }, "the mark stays")
+    }
+
+    @Test
+    fun aQuickSkipRightAfterAResumeIsTheUsers() {
+        // Resumed at 20:00 from the PC; a few seconds later the user goes back a minute themselves.
+        remote(1_200_000)
+        assertTrue(Action.Seek(1_200_000) in at(0, snap(2_000)))
+        at(2_000, snap(1_202_000))
+        val skip = at(4_000, snap(1_142_000))
+        assertFalse(skip.any { it is Action.Seek }, "the user's skip stays")
+    }
+
+    @Test
+    fun lockingAndUnlockingCarriesOn() {
+        // A finished episode restarted from 0:00 and watched to 5:00, then the screen locks (VLC lets go) and
+        // unlocks (VLC is back, under a new id). Opening it again would jump back to 0:00.
+        remote(dur - 10_000, watched = true)
+        assertTrue(Action.Seek(0) in at(0, snap(dur - 10_000)))
+        at(2_000, snap(2_000))
+        at(30_000, snap(300_000))
+        at(32_000, null)
+        val back = at(40_000, snap(300_000, id = "999")) + at(42_000, snap(302_000, id = "999"))
+        assertFalse(back.any { it is Action.Seek }, "no jump after unlocking")
+        assertFalse(back.any { it is Action.Resumed }, "no resume notice after unlocking")
+    }
+
+    @Test
+    fun aNewIdForTheSameEpisodeCarriesOn() {
+        remote(1_200_000)
+        assertTrue(Action.Seek(1_200_000) in at(0, snap(2_000)))
+        at(2_000, snap(1_202_000))
+        at(60_000, snap(600_000)) // the user went back to 10:00 themselves
+        val after = at(62_000, snap(602_000, id = "724")) + at(64_000, snap(604_000, id = "724"))
+        assertFalse(after.any { it is Action.Seek }, "the user's own position stays")
+    }
+
+    @Test
+    fun anotherEpisodeAfterALockStillOpensNormally() {
+        at(0, snap(300_000))
+        at(30_000, null)
+        synced["show:faro-zero|s01e10"] = ProgressRecord("show:faro-zero|s01e10", 900_000, dur, false, Instant.ofEpochMilli(1_600_000_000_000), "pc")
+        val other = at(40_000, Snapshot("725", "Faro Zero - E10", true, 2_000, dur))
+        assertTrue(Action.Seek(900_000) in other, "a different episode is a real open")
     }
 
     @Test

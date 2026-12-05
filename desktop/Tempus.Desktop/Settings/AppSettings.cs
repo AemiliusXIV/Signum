@@ -48,6 +48,9 @@ public sealed class AppSettings
     public List<string> VideoFolders { get; set; } = [];
     /// <summary>Key -> file, when an episode has several copies here and the user picked one.</summary>
     public Dictionary<string, string> PickedFiles { get; set; } = [];
+
+    /// <summary>"Move to Films / Specials / Extras" per file (relative path, as the library has it): this PC only, like the phone.</summary>
+    public Dictionary<string, Tempus.Core.Shelf.Placement> Placements { get; set; } = [];
     /// <summary>"Play next episode with Signum" on folders' right-click menu.</summary>
     public bool FolderMenu { get; set; } = true;
     /// <summary>A notice when Explorer opens a show's folder. Off until asked for.</summary>
@@ -74,10 +77,12 @@ public sealed class AppSettings
         // Lists are edited in the Settings window before Save; the live settings mustn't change with them.
         c.VideoFolders = [.. VideoFolders];
         c.PickedFiles = new Dictionary<string, string>(PickedFiles);
+        c.Placements = new Dictionary<string, Tempus.Core.Shelf.Placement>(Placements);
         return c;
     }
 
-    private static readonly JsonSerializerOptions Opts = new() { WriteIndented = true };
+    // Enums by name ("Film"), so a choice survives the order of the list changing.
+    private static readonly JsonSerializerOptions Opts = new() { WriteIndented = true, Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
 
     /// <summary>%APPDATA%\Signum, or TEMPUS_DATA_DIR so a test copy can't touch real settings.</summary>
     public static string DataDir =>
@@ -97,11 +102,17 @@ public sealed class AppSettings
         {
             try
             {
-                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), Opts) ?? Defaults();
+                if (JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), Opts) is { } s) return s;
+                throw new JsonException("empty");
             }
             catch (Exception ex)
             {
-                Log.Line($"[settings] unreadable, using defaults: {ex.Message}");
+                // Kept aside rather than overwritten by the next save, and the introduction runs again: the
+                // defaults would otherwise quietly replace the name, the VLC password and the folders.
+                string aside = FilePath + $".unreadable-{DateTime.Now:yyyyMMdd-HHmmss}";
+                try { File.Copy(FilePath, aside, overwrite: true); } catch { }
+                Log.Line($"[settings] unreadable ({ex.Message}); kept a copy as {Path.GetFileName(aside)}, starting the introduction");
+                fresh = true;
             }
         }
         return Defaults();

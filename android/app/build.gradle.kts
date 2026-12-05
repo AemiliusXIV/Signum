@@ -19,8 +19,8 @@ android {
         applicationId = "io.github.aemiliusxiv.signum"
         minSdk = 26
         targetSdk = 36
-        versionCode = 43
-        versionName = "1.0.0"
+        versionCode = 44
+        versionName = "1.0.1"
 
         ndk {
             // The bundled sync engine exists for these two (engine/build.py android).

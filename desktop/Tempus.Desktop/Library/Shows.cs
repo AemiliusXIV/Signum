@@ -52,7 +52,8 @@ public static class Shows
     /// played yet still shows (as not started), and history for files that aren't here still shows too.
     /// Grouped (the default) puts a show folder's seasons, series, specials and extras together.
     /// </summary>
-    public static List<LibShow> Build(VideoLibrary library, Dictionary<string, ProgressRecord> merged, KeyMap keys, bool grouped = true)
+    public static List<LibShow> Build(VideoLibrary library, Dictionary<string, ProgressRecord> merged, KeyMap keys, bool grouped = true,
+        IReadOnlyDictionary<string, Shelf.Placement>? placements = null)
     {
         var byKey = new Dictionary<string, (ProgressRecord? State, List<VideoFile> Files)>(StringComparer.Ordinal);
         // Merged also holds old keys as lookups to the same record; list each record once.
@@ -69,7 +70,7 @@ public static class Shows
         var eps = byKey
             .Select(p => new LibEpisode(p.Key, EpisodeLabel.From(p.Key, p.Value.State?.Name ?? p.Value.Files.FirstOrDefault()?.Name), p.Value.State, p.Value.Files))
             .ToList();
-        var shows = grouped ? Grouped(eps) : Flat(eps);
+        var shows = grouped ? Grouped(eps, placements) : Flat(eps);
         return shows
             .OrderBy(s => s.Group == EpisodeLabel.OtherGroup)
             .ThenByDescending(s => s.LastTs)
@@ -84,15 +85,16 @@ public static class Shows
             g.OrderBy(e => e.Label.Season).ThenBy(e => e.Label.Episode)
              .ThenBy(e => e.Label.Item, StringComparer.CurrentCultureIgnoreCase).ToList()));
 
-    private static IEnumerable<LibShow> Grouped(List<LibEpisode> eps)
+    private static IEnumerable<LibShow> Grouped(List<LibEpisode> eps, IReadOnlyDictionary<string, Shelf.Placement>? placements)
     {
         var byKey = eps.ToDictionary(e => e.Key, StringComparer.Ordinal);
-        var items = eps.Select(e => new Shelf.Item(e.Key, e.Label, e.Files.FirstOrDefault()?.RelPath, e.FileName)).ToList();
-        foreach (var s in Shelf.Arrange(items))
+        var items = eps.Select(e => new Shelf.Item(e.Key, e.Label, e.Files.FirstOrDefault()?.RelPath, e.FileName, e.Files.FirstOrDefault()?.DurationMs)).ToList();
+        foreach (var s in Shelf.Arrange(items, placements))
         {
+            // Specials and films carry the tab they sit under ("" = the general Specials tab).
             LibEpisode Ep(Shelf.Row r) => byKey[r.Item.Key] with
             {
-                Section = r.Section,
+                Section = r.Kind is Shelf.Kind.Special or Shelf.Kind.Film ? Shelf.SideTab(s, r) : r.Section,
                 Title = r.Kind == Shelf.Kind.Episode ? null : r.Title,
                 Kind = r.Kind,
             };

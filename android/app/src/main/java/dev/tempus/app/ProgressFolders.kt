@@ -27,6 +27,34 @@ interface ProgressFolder {
 class EngineFolder(private val dir: File) : ProgressFolder {
     override val displayPath: String get() = "Built-in sync"
 
+    companion object {
+        // One lock for every write to our own file, whichever EngineFolder makes it: a tidy-up swapping the
+        // file in while the tracker appends would lose that line.
+        private val WRITES = Any()
+        /** Tidied once per run of the app. */
+        @Volatile var tidied = false
+    }
+
+    /**
+     * Our own file down to its newest line per key (spec "Compaction"), swapped in whole. The PC does the same
+     * at every start; without it the file grows with every save. Returns how many lines went.
+     */
+    fun compactOwn(deviceId: String): Int = synchronized(WRITES) {
+        val f = File(dir, Progress.fileNameFor(deviceId))
+        if (!f.exists()) return 0
+        val text = f.readText()
+        val before = text.lines().count { it.isNotBlank() }
+        val out = Progress.compact(text)
+        val after = out.lines().count { it.isNotBlank() }
+        if (after >= before) return 0
+        val tmp = File(dir, f.name + ".tmp") // not a progress file name, so nothing reads it halfway
+        tmp.writeText(out)
+        if (!tmp.renameTo(f)) { tmp.delete(); return 0 }
+        TrackerHub.progressChanged()
+        EngineService.engine?.let { e -> Thread { runCatching { e.scanNow(f.name) } }.start() }
+        before - after
+    }
+
     private fun files() = dir.listFiles().orEmpty().filter { it.isFile && Progress.isProgressFile(it.name) }
 
     override fun progressFileNames() = files().map { it.name }
@@ -38,7 +66,7 @@ class EngineFolder(private val dir: File) : ProgressFolder {
 
     override fun readAll() = Progress.readFiles(files().map { it.name to it.readText() })
 
-    override fun appendRaw(deviceId: String, records: List<ProgressRecord>) {
+    override fun appendRaw(deviceId: String, records: List<ProgressRecord>): Unit = synchronized(WRITES) {
         if (records.isEmpty()) return
         dir.mkdirs()
         val f = File(dir, Progress.fileNameFor(deviceId))
@@ -49,11 +77,11 @@ class EngineFolder(private val dir: File) : ProgressFolder {
         EngineService.engine?.let { e -> Thread { runCatching { e.scanNow(f.name) } }.start() }
     }
 
-    override fun append(record: ProgressRecord) {
+    override fun append(record: ProgressRecord): Unit = synchronized(WRITES) {
         dir.mkdirs()
         val f = File(dir, Progress.fileNameFor(record.device))
         val before = if (f.exists()) f.readText() else ""
-        val seen = Progress.mergeFiles(files().map { it.name to it.readText() }, includeForgotten = true, moves = LibraryStore.moves)[record.key]
+        val seen = Progress.seenFor(files().map { it.name to it.readText() }, record, LibraryStore.moves)
         f.appendText(Progress.appendText(before, Progress.stampedAfter(record, seen)))
         TrackerHub.progressChanged()
         EngineService.engine?.let { e -> Thread { runCatching { e.scanNow(f.name) } }.start() }
@@ -61,7 +89,7 @@ class EngineFolder(private val dir: File) : ProgressFolder {
 
     override fun readOwn(deviceId: String) = File(dir, Progress.fileNameFor(deviceId)).let { if (it.exists()) it.readText() else "" }
 
-    override fun rename(oldId: String, newId: String) {
+    override fun rename(oldId: String, newId: String): Unit = synchronized(WRITES) {
         val from = File(dir, Progress.fileNameFor(oldId))
         if (oldId == newId || !from.exists()) return
         val to = File(dir, Progress.fileNameFor(newId))

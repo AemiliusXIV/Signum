@@ -54,6 +54,7 @@ public sealed class PlaybackTracker : IDisposable
         public long? Size;
         public bool WasWatched;
         public bool WroteWatched;
+        public DateTimeOffset? LastSavedTs;
         public long LastPos;
         public long LastDur;
         public long LastWrittenPos = -1;
@@ -268,10 +269,10 @@ public sealed class PlaybackTracker : IDisposable
         }
         if (Math.Abs(st.TimeMs - cur.LastPos) <= JumpThresholdMs || Math.Abs(st.TimeMs - target) <= ResumeToleranceMs)
             return false;
-        // Restarting a finished episode: VLC's own jump lands where VLC here stopped last (or near the
-        // end, where finished episodes stop). A skip anywhere else in those seconds is the user's.
+        // VLC's own late jump lands where VLC here stopped last or opened (or, after restarting a finished
+        // episode, near the end, where finished episodes stop). A skip anywhere else in those seconds is the user's.
         long dur = st.LengthMs > 0 ? st.LengthMs : cur.LastDur;
-        if (target == 0 && !WatchRules.NearEnd(st.TimeMs, dur, cur.WatchedAt) &&
+        if (!(target == 0 && WatchRules.NearEnd(st.TimeMs, dur, cur.WatchedAt)) &&
             !cur.VlcMemory.Any(m => Math.Abs(st.TimeMs - m) <= VlcMemoryToleranceMs))
         {
             cur.ResumeTarget = null;
@@ -322,14 +323,24 @@ public sealed class PlaybackTracker : IDisposable
         cur.LastWriteUtc = DateTime.UtcNow;
         if (cur.LastPos == cur.LastWrittenPos) return;
 
+        // Marked watched (or not) in Shows while this plays, or on another device: newer than our own last
+        // save, so that mark is where this one starts from.
+        try
+        {
+            if (store.LoadMerged().TryGetValue(cur.Key, out var latest) && (cur.LastSavedTs is not { } mine || latest.Ts > mine))
+                cur.WroteWatched = latest.Watched;
+        }
+        catch (Exception ex) { Log.Line($"[tracker] couldn't read the newest state: {ex.Message}"); }
         // Watched once in this session stays watched: skipping back over the credits doesn't unwatch it.
         bool watched = WatchRules.WatchedAfter(cur.LastPos, cur.LastDur, cur.WroteWatched, cur.WatchedAt);
         if (!WatchRules.WorthWriting(cur.LastPos, watched, cur.WroteWatched, cur.LastDur)) return;
 
         try
         {
-            store.Append(new ProgressRecord(cur.Key, cur.LastPos, cur.LastDur, watched, DateTimeOffset.UtcNow,
+            var now = DateTimeOffset.UtcNow;
+            store.Append(new ProgressRecord(cur.Key, cur.LastPos, cur.LastDur, watched, now,
                 store.DeviceId, cur.Hash, cur.Size, cur.Name));
+            cur.LastSavedTs = now;
             cur.LastWrittenPos = cur.LastPos;
             cur.WroteWatched |= watched;
             Log.Line($"[tracker] saved {cur.Name} at {cur.LastPos}ms watched={watched}");

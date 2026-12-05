@@ -4,8 +4,11 @@ namespace Tempus.Core;
 /// A video in one of the PC's video folders. <see cref="RelPath"/> starts with the picked folder's own
 /// name ("Anime/Faro Zero/Season 1/…"), the same shape as the phone's library, so keys come out alike.
 /// </summary>
-public sealed record VideoFile(string FullPath, string RelPath, long Size, string? Hash = null)
+public sealed record VideoFile(string FullPath, string RelPath, long Size, string? Hash = null, long? DurationMs = null)
 {
+    /// <summary>No episode number in its name: the videos whose length tells a film from a special.</summary>
+    public bool Unnumbered => Key is not { } k || EpisodeLabel.From(k, Name).Season < 0;
+
     public string Name => System.IO.Path.GetFileName(FullPath);
 
     public string? Key => EpisodeKeys.FromPath(RelPath) ?? (Hash != null ? EpisodeKeys.FromHash(Hash) : null);

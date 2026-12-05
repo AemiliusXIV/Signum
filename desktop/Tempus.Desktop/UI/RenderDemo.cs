@@ -51,6 +51,14 @@ internal static class RenderDemo
                 grouped.SelectForRender("Paper Moons");
                 grouped.ShowTrackerStatus(idle);
             }, Scale);
+            var films = new ShowsWindow(host) { Width = 1280, Height = 1100 };
+            RenderHarness.Shoot(films, Path.Combine(outDir, $"pc-films-{theme}.png"), () =>
+            {
+                films.RefreshData();
+                films.SelectForRender("Paper Moons");
+                films.SelectTabForRender("Paper Moons");
+                films.ShowTrackerStatus(idle);
+            }, Scale);
             var pair = new PairWindow(host.Engine, "desktop");
             RenderHarness.Shoot(pair, Path.Combine(outDir, $"pc-pair-{theme}.png"), () => pair.ShowForRender(
                 new Pairing.Invite("DEMODEV-ICE0000-NOTREAL-0000000-0000000-0000000-0000000-0000000", "desktop", [], "demo"),
@@ -101,7 +109,9 @@ internal sealed class Demo
 
     public IReadOnlyList<VideoFile> Files() =>
         // Paths start with the added folder's own name ("Videos/..."), as a real scan has them.
-        RelPaths().Select(rel => new VideoFile(Path.Combine(@"D:\", rel.Replace('/', '\\')), rel, 1)).ToList();
+        // Films and other unnumbered videos need a fingerprint for a key; a made-up one from the path does here.
+        RelPaths().Select(rel => new VideoFile(Path.Combine(@"D:\", rel.Replace('/', '\\')), rel, 1,
+            EpisodeKeys.FromPath(rel) == null ? Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(System.Text.Encoding.UTF8.GetBytes(rel)))[..16].ToLowerInvariant() : null)).ToList();
 
     public IEnumerable<ProgressRecord> Records(DateTimeOffset now)
     {

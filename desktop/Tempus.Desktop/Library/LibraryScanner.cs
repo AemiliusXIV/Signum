@@ -14,7 +14,8 @@ public static class LibraryScanner
 {
     private static string CachePath => Path.Combine(AppSettings.DataDir, "library.json");
 
-    private sealed record Cached(string Path, long Size, long Mtime, string? Hash);
+    // Dur: null = never read, 0 = read but Windows didn't know.
+    private sealed record Cached(string Path, long Size, long Mtime, string? Hash, long? Dur = null);
 
     /// <summary><paramref name="keepCache"/> false: a one-off look at a folder, leaving the library's cache alone.</summary>
     public static VideoLibrary Scan(IEnumerable<string> folders, bool keepCache = true)
@@ -33,15 +34,15 @@ public static class LibraryScanner
                     var info = new FileInfo(file);
                     string rel = Path.GetRelativePath(parent, file).Replace('\\', '/');
                     long mtime = info.LastWriteTimeUtc.Ticks;
+                    var same = previous.TryGetValue(file, out var c) && c.Size == info.Length && c.Mtime == mtime ? c : null;
                     string? hash = null;
                     if (EpisodeKeys.LegacyFromPath(rel) == null)
-                    {
-                        hash = previous.TryGetValue(file, out var c) && c.Size == info.Length && c.Mtime == mtime
-                            ? c.Hash
-                            : FileHash.Compute(file);
-                    }
-                    found.Add(new VideoFile(file, rel, info.Length, hash));
-                    cache.Add(new Cached(file, info.Length, mtime, hash));
+                        hash = same?.Hash ?? FileHash.Compute(file);
+                    var video = new VideoFile(file, rel, info.Length, hash);
+                    long? dur = null;
+                    if (video.Unnumbered) dur = same?.Dur ?? MediaLength.Of(file) ?? 0;
+                    found.Add(video with { DurationMs = dur > 0 ? dur : null });
+                    cache.Add(new Cached(file, info.Length, mtime, hash, dur));
                 }
                 catch (Exception ex) { Log.Line($"[library] skipped {Path.GetFileName(file)}: {ex.Message}"); }
             }

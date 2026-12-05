@@ -4,7 +4,7 @@
 
 #define AppName "Signum"
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.0.1"
 #endif
 #define AppExe "Signum.exe"
 #define Publisher "AemiliusXIV"

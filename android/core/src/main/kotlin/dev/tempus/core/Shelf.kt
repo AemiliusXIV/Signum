@@ -8,7 +8,7 @@ import java.text.Normalizer
  * (and so syncing) never depend on any of this.
  */
 object Shelf {
-    enum class Kind { EPISODE, SPECIAL, EXTRA, OTHER }
+    enum class Kind { EPISODE, SPECIAL, FILM, EXTRA, OTHER }
 
     /** How a file got its place, for the log. */
     enum class By { KEY, OVERRIDE, FOLDER, NAME, OWN_FOLDER, NONE }
@@ -22,7 +22,8 @@ object Shelf {
             """clean ?(opening|ending)|menus?|openings?|endings?|op ?[0-9]*|ed ?[0-9]*|making ?of|behind the scenes|bts|interviews?|bonus|documentary|""" +
             """panel|soundtracks?|ost)\b"""
     )
-    private val SPECIAL = Regex("""(?i)\b(ova ?[0-9]*|ovas|oad ?[0-9]*|ona|specials?|sp ?[0-9]*|sps|s00(e[0-9]+)?|recap|picture drama|movies?|films?)\b""")
+    private val SPECIAL = Regex("""(?i)\b(ova ?[0-9]*|ovas|oad ?[0-9]*|ona|specials?|sp ?[0-9]*|sps|s00(e[0-9]+)?|recap|picture drama)\b""")
+    private val FILM = Regex("""(?i)\b(movies?|films?)\b""")
 
     // Bracket contents that are release details, not names.
     private val TECH = Regex(
@@ -60,12 +61,29 @@ object Shelf {
     /** From the name first, then the folders it sits in (deepest first; the picked folder itself doesn't count). */
     fun kindOf(cleanName: String, dirs: List<String>): Kind? {
         if (EXTRA.containsMatchIn(cleanName)) return Kind.EXTRA
+        if (FILM.containsMatchIn(cleanName)) return Kind.FILM
         if (SPECIAL.containsMatchIn(cleanName)) return Kind.SPECIAL
         for (d in dirs.drop(1).asReversed()) {
             if (!SIDE_DIR.matches(d)) continue
-            return if (SPECIAL.containsMatchIn(d) && !EXTRA.containsMatchIn(d)) Kind.SPECIAL else Kind.EXTRA
+            return when {
+                EXTRA.containsMatchIn(d) -> Kind.EXTRA
+                FILM.containsMatchIn(d) -> Kind.FILM
+                SPECIAL.containsMatchIn(d) -> Kind.SPECIAL
+                else -> Kind.EXTRA
+            }
         }
         return null
+    }
+
+    /**
+     * Only for a video with no episode number whose name and folders say nothing: over an hour is a film,
+     * under five minutes an extra, anything between a special. Null when the length isn't known.
+     */
+    fun kindByLength(durMs: Long?): Kind? = when {
+        durMs == null || durMs <= 0 -> null
+        durMs > 60 * 60_000L -> Kind.FILM
+        durMs < 5 * 60_000L -> Kind.EXTRA
+        else -> Kind.SPECIAL
     }
 
     /** Lowercase words only, for comparing names. */
@@ -192,7 +210,7 @@ object Shelf {
             val kind = p?.kind ?: when {
                 r.label.season == 0 -> Kind.SPECIAL
                 target == null -> Kind.OTHER
-                else -> kindOf(clean, dirs) ?: Kind.SPECIAL
+                else -> kindOf(clean, dirs) ?: kindByLength(r.entry.durMs) ?: Kind.SPECIAL
             }
             val title = when {
                 r.label.season >= 0 -> r.label.item
@@ -206,13 +224,66 @@ object Shelf {
         val shows = groups.filter { it.main.isNotEmpty() || it.side.isNotEmpty() || it.loose.isNotEmpty() }.map { g ->
             val zero = g.main.flatMap { b -> b.eps.filter { it.label.season == 0 }.map { it.copy(kind = Kind.SPECIAL, title = sideTitle(it, g, b.title)) } }
             val sideRows = g.side.flatMap { b -> b.eps.map { r -> r.copy(kind = b.kind!!, title = sideTitle(r, g)) } }
-            val specials = (zero + sideRows.filter { it.kind == Kind.SPECIAL } + g.loose.filter { it.kind == Kind.SPECIAL }).sortedWith(natural)
+            val episodes = sections(g)
+            // Films stay in the specials list (neither counts), told apart by their kind.
+            val side = (zero + sideRows + g.loose).filter { it.kind == Kind.SPECIAL || it.kind == Kind.FILM }
+            val specials = placeSides(g, episodes, side).sortedWith(natural)
             val extras = (sideRows.filter { it.kind == Kind.EXTRA } + g.loose.filter { it.kind == Kind.EXTRA }).sortedWith(natural)
-            Library.Show(g.title, sections(g), specials, extras, artTitle = g.artTitle ?: g.title)
+            Library.Show(g.title, episodes, specials, extras, artTitle = g.artTitle ?: g.title)
         }.sortedBy { it.title.lowercase() }
 
         // Loose videos keep the old place at the bottom, as the "episodes" of Other videos.
         return if (other.isEmpty()) shows else shows + Library.Show(EpisodeLabel.OTHER_GROUP, other.sortedWith(natural))
+    }
+
+    /**
+     * Specials and films under the tab of the series whose folder they're in, and a folder below the show that
+     * holds only films as a tab of its own. Anything else keeps section "" (the show's general Specials or Films).
+     * A placed row's name loses its tab's name ("Faro stay night Heaven's Edge I" under "Faro Stay Night").
+     */
+    private fun placeSides(g: Group, episodes: List<Row>, side: List<Row>): List<Row> {
+        val shelf = g.shelf ?: return side
+        fun subOf(r: Row): String? = dirOf(r.entry.relPath).takeIf { it.startsWith("$shelf/") }?.removePrefix("$shelf/")?.substringBefore('/')
+        // Which folder each series tab comes from, as the episodes name it.
+        val bySub = HashMap<String, String>()
+        for (e in episodes) {
+            if (e.section.isEmpty()) continue
+            val sub = subOf(e) ?: continue
+            bySub.putIfAbsent(sub, seriesOf(e.section) ?: e.section)
+        }
+        val filmFolders = side.groupBy(::subOf).filter { (sub, rows) ->
+            sub != null && sub !in bySub && !SIDE_DIR.matches(sub) && !SEASON_DIR.matches(sub) && rows.all { it.kind == Kind.FILM }
+        }.keys
+        return side.map { r ->
+            val sub = subOf(r)
+            val tab = when {
+                sub == null -> ""
+                sub in bySub -> bySub.getValue(sub)
+                sub in filmFolders -> sectionName(sub)
+                else -> ""
+            }
+            if (tab.isEmpty()) r else r.copy(section = tab, title = trimTab(r, tab))
+        }
+    }
+
+    private fun trimTab(r: Row, tab: String): String {
+        val clean = cleanName(r.entry.name)
+        var t = withoutShow(clean, listOf(tab, tab.substringBefore(" - ")).distinct())
+        // The tab already says whose it is: "the Movie - Moonrise" and "S00E01 - Prologue" lose their lead-in.
+        val tidy = SIDE_LEAD_IN.replace(t, "")
+        if (tidy.isNotEmpty()) t = tidy
+        return if (t != clean && t.isNotEmpty()) t else r.title
+    }
+
+    private val SIDE_LEAD_IN = Regex("""(?i)^(?:(?:the\s+)?(?:movie|film)|s[0-9]{1,2}e[0-9]{1,3})\s*[-:]\s*""")
+
+    /**
+     * The tab a special or film is listed under: the last tab of its series, its own film tab, or "" for the
+     * show's general Specials and Films. Both apps' show pages use this.
+     */
+    fun sideTab(show: Library.Show, row: Library.EpisodeRow): String {
+        if (row.section.isEmpty()) return ""
+        return show.episodes.map { it.section }.distinct().lastOrNull { it == row.section || seriesOf(it) == row.section } ?: row.section
     }
 
     /** Episodes under one show name: [home] above season folders, [dir] where they all sit, [shelf] the show's folder. */

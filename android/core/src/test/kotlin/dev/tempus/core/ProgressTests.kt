@@ -71,6 +71,17 @@ class ProgressTests {
     }
 
     @Test
+    fun clockGuardCoversSharedChoices() {
+        // The PC starred a show with its clock 5 minutes fast; this phone unstars it a minute later.
+        val t = java.time.Instant.parse("2026-12-01T20:00:00Z")
+        val files = listOf("progress-pc.jsonl" to KeyMap.favourite("northbound", true, "pc", t.plusSeconds(300)).toJsonLine() + "\n")
+        val off = KeyMap.favourite("northbound", false, "phone-a", t.plusSeconds(60))
+        val stamped = Progress.stampedAfter(off, Progress.seenFor(files, off))
+        val all = files + ("progress-phone-a.jsonl" to stamped.toJsonLine() + "\n")
+        assertEquals(false, KeyMap.favouritesFrom(Progress.readFiles(all))["northbound"])
+    }
+
+    @Test
     fun shortVideosOnlyKeepWatched() {
         val trailer = 90_000L
         assertTrue(WatchRules.isShort(trailer))

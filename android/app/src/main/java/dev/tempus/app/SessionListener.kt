@@ -114,6 +114,18 @@ class SessionListener : NotificationListenerService() {
             return VlcSession.controller(this) != null
         }
 
+        // Our own file down to its newest line per episode, once a run (built-in sync; a picked folder
+        // can't swap a file in whole, so it's left as it is).
+        if (folder is EngineFolder && !EngineFolder.tidied) {
+            EngineFolder.tidied = true
+            val me = prefs.deviceId
+            Thread {
+                runCatching { folder.compactOwn(me) }
+                    .onSuccess { n -> if (n > 0) TrackerHub.log(this, "tidied this device's progress file: $n older lines dropped") }
+                    .onFailure { TrackerHub.log(this, "couldn't tidy this device's progress file: $it") }
+            }.start()
+        }
+
         val config = "${prefs.syncMode}|${prefs.syncTree}" to prefs.deviceId
         if (config != trackerConfig) {
             handle(tracker?.onSnapshot(null).orEmpty(), null) // finish with the old settings first
